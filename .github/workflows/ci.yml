@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  headless-checks:
+    name: Headless checks (Windows, Godot 4.8)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Godot 4.8
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.tool_cache }}\godot-4.8
+          key: godot-4.8-stable-win64
+
+      - name: Download Godot 4.8
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $dir = "${{ runner.tool_cache }}\godot-4.8"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $zip = Join-Path $dir "godot.zip"
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
+          Get-ChildItem $dir | Select-Object Name, Length
+
+      - name: Import project
+        shell: pwsh
+        run: |
+          $godot = "${{ runner.tool_cache }}\godot-4.8\Godot_v4.8-stable_win64_console.exe"
+          & $godot --headless --path . --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Unit tests
+        shell: pwsh
+        run: |
+          $godot = "${{ runner.tool_cache }}\godot-4.8\Godot_v4.8-stable_win64_console.exe"
+          & $godot --headless --path . --script res://tests/run_tests.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Headless simulation demo
+        shell: pwsh
+        run: |
+          $godot = "${{ runner.tool_cache }}\godot-4.8\Godot_v4.8-stable_win64_console.exe"
+          & $godot --headless --path . --script res://tools/sim_demo.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Simulation tick benchmark
+        shell: pwsh
+        run: |
+          $godot = "${{ runner.tool_cache }}\godot-4.8\Godot_v4.8-stable_win64_console.exe"
+          & $godot --headless --path . --script res://tools/sim_bench.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Greybox bot playthrough
+        shell: pwsh
+        run: |
+          $godot = "${{ runner.tool_cache }}\godot-4.8\Godot_v4.8-stable_win64_console.exe"
+          & $godot --headless --path . --script res://tools/greybox_demo.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Battle scene headless boot
+        shell: pwsh
+        run: |
+          $godot = "${{ runner.tool_cache }}\godot-4.8\Godot_v4.8-stable_win64_console.exe"
+          $out = & $godot --headless --path . res://src/battle/battle.tscn --quit-after 150 2>&1 | ForEach-Object { $_.ToString() } | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $out
+          if ($code -ne 0) { exit $code }
+          if ($out -match "SCRIPT ERROR|Parse Error|Invalid call|Nonexistent function|Failed to load script") {
+            Write-Error "Battle scene headless boot reported script errors."
+            exit 1
+          }

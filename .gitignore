@@ -1,0 +1,32 @@
+# Godot 4
+.godot/
+*.translation
+*.log
+export_credentials.cfg
+android/
+ios/
+macos/
+
+# Builds & local exports
+build/
+dist/
+*.exe
+*.pck
+*.zip
+!tools/**/*.zip
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# Secrets & local environment
+.env
+*.local.cfg
+
+# Temp
+*.tmp
+*.bak
