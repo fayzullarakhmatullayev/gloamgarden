@@ -1,15 +1,26 @@
 ====================================================================
   GLOAMGARDEN - HOW TO PLAY
   "Where the light takes root."
-  Playtest build v0.3.0-m2  (M2 "Vertical slice", 2026-12-18)
+  Playtest build v0.3.1-m2  (M2 "Vertical slice", 2026-12-18)
 ====================================================================
 
 --------------------------------------------------------------------
  GETTING STARTED
 --------------------------------------------------------------------
+Windows (64-bit):
 1. Unzip this whole folder anywhere you like
    (for example  Documents\Gloamgarden).
 2. Double-click  Gloamgarden.exe .
+
+Linux (x86_64):
+1. Extract the .tar.gz anywhere you like:
+     tar -xzf Gloamgarden-v0.3.1-m2-linux-x64.tar.gz
+2. Run the game from the extracted folder:
+     ./Gloamgarden-v0.3.1-m2-linux-x64/Gloamgarden.x86_64
+   The game binary is already executable; if your extraction tool lost
+   that, run  chmod +x Gloamgarden.x86_64  once.
+
+Then, on either system:
 3. Click "Enter Hearthgarden", pick a garden, fill your six loadout
    slots on the briefing screen and click "Start Battle".
 
@@ -20,9 +31,10 @@ Windows SmartScreen: this early build is not code-signed, so Windows
 may show "Windows protected your PC". Click "More info", then
 "Run anyway".
 
-System: Windows 10 or 11, 64-bit, with a reasonably modern graphics
-card (Direct3D 12 or Vulkan). The game opens in a 1280x720 window and
-scales if you resize or maximize it.
+System: Windows 10 or 11, 64-bit (Direct3D 12 or Vulkan), or Linux
+x86_64 with a Vulkan graphics driver (Intel, AMD or NVIDIA; the game
+renders with Godot's Forward+ renderer). The game opens in a 1280x720
+window and scales if you resize or maximize it.
 
 --------------------------------------------------------------------
  THE IDEA IN 30 SECONDS
@@ -154,8 +166,14 @@ result screen offers "Next Garden".
 - Shaders or visuals look broken on a very old GPU: update your
   graphics driver, or try
     Gloamgarden.exe --rendering-driver d3d12
+- On Linux the game needs a working Vulkan driver. If it fails to open
+  a window, update your Mesa / NVIDIA driver and start it from a
+  terminal to see the error message:
+    ./Gloamgarden.x86_64
+  (If the file is not executable:  chmod +x Gloamgarden.x86_64  )
 - Progress is saved automatically after each garden, on this PC only:
-    %APPDATA%\Godot\app_userdata\Gloamgarden\progress.cfg
+    Windows:  %APPDATA%\Godot\app_userdata\Gloamgarden\progress.cfg
+    Linux:    ~/.local/share/godot/app_userdata/Gloamgarden/progress.cfg
   Delete that file to reset your progress.
 - Window size: resize or maximize it like any normal window.
 
@@ -164,10 +182,12 @@ result screen offers "Next Garden".
 --------------------------------------------------------------------
 This is an early public playtest build (the M2 "Vertical slice"): six
 gardens, eight flora, nine Gloam creatures (including a boss, the
-stone Cairnback and the spitting Sporecap), the 6-slot pre-battle briefing with an enemy preview,
-two Heartwood abilities, and procedural audio. It is not the final game. Full gamepad
-support, a settings/rebinding screen, more gardens and final art and
-music are still to come before the Steam release.
+stone Cairnback and the spitting Sporecap), the 6-slot pre-battle
+briefing with an enemy preview, two Heartwood abilities, and procedural
+audio. It runs on Windows and Linux from the same game data. It is
+not the final game. Full gamepad support, a settings/rebinding screen,
+more gardens and final art and music are still to come before the
+Steam release.
 
 Credits and licenses are in CREDITS.txt and Godot-License.txt.
 Source code and issue tracker:

@@ -557,3 +557,44 @@ Accepted, Superseded, Reverted.
   (1-5) and `_fast_forward(..., keep_last_events = true)` so the view plays the spit that
   stopped the fast-forward. 176 tests / 17,830 assertions; `check.ps1` green. The published
   release zip predates this pass until rebuilt.
+
+## ADR-0024 — Linux export and the v0.3.1-m2 dual-platform release
+
+- **Date:** 2026-12-18
+- **Status:** Accepted — implemented and published (GitHub Release `v0.3.1-m2`).
+- **Context:** Owner request: adapt the game to Linux and publish a Linux release ("let alone iOS
+  for now"). The game is pure GDScript on Godot 4.8 Forward+ with no native extensions, so the
+  engine's Linux x86_64 export template runs the same project data; the work is packaging,
+  verification and release plumbing, not gameplay code.
+- **Decision:**
+  1. **Second export preset `Linux`** in `export_presets.cfg` (platform `Linux`, x86_64, PCK
+     embedded, `tests/*,tools/*` excluded, output `build/linux/Gloamgarden.x86_64`). No game code
+     was changed for Linux — there are no `OS.get_name()` branches or Windows paths in `src/`.
+  2. **Linux archive is a `.tar.gz` with one top-level folder**
+     (`Gloamgarden-v<version>-linux-x64/Gloamgarden.x86_64` + the three release docs), because a
+     zip built with `System.IO.Compression` from a Windows build machine cannot carry Unix mode
+     bits. `tools/package_release.ps1` creates it with the GNU tar shipped with Git for Windows
+     (`--force-local --owner=0 --group=0 --numeric-owner --mode=755`, Git's `usr/bin` prefixed to
+     `PATH` for gzip); Windows' bsdtar (System32 `tar.exe`) was tested and rejected — it stores
+     `-rw-rw-rw-`, so players would have to `chmod +x` before running. `--force-local` is needed
+     because GNU tar otherwise reads `C:\...` as a remote host. The Windows archive stays a flat
+     zip (`Gloamgarden.exe` + docs), unchanged for existing users.
+  3. **`tools/package_release.ps1 -Platform all|windows|linux`** (default `all`) exports and
+     packages both builds in one run and checks only the export templates it needs
+     (`windows_release_x86_64.exe`, `linux_release.x86_64`). A Linux machine is not needed to
+     build the archive.
+  4. **Version bumped to `0.3.1-m2`** (`project.godot`, `test_project_config.gd`, Windows resource
+     `0.3.1.0`, release text headers) so the release tag differs from the stale `v0.3.0-m2` tag.
+     **GitHub Release `v0.3.1-m2`** (tag on merged `main` after PR #3) carries both archives built
+     from the same commit, so Windows and Linux players get the same game (briefing, Cairnback,
+     Sporecap). The `v0.3.0-m2` release is deliberately left untouched as history.
+  5. **`HOW TO PLAY.txt`** is shared by both archives and now gives Windows and Linux steps,
+     the Vulkan driver note for Linux (Forward+ needs Vulkan: Intel/AMD Mesa or NVIDIA) and the
+     Linux save path (`~/.local/share/godot/app_userdata/Gloamgarden/progress.cfg`).
+- **Consequences:** Game data, sim rules, hashes and the 176 tests are unchanged apart from the
+  version string. The Linux binary was verified under WSL2 Ubuntu: the `.tar.gz` extracts with
+  `Gloamgarden.x86_64` at mode 755, and the binary boots the main-menu scene headless with exit 0
+  and no script errors. Not yet verified: a windowed/Vulkan run on a physical Linux desktop or
+  Steam Deck (no Linux GPU session was available on the build machine). Linux code signing is
+  not set up. CI (`.github/workflows/ci.yml`) remains Windows-only headless checks; it does not
+  build archives. Out of scope by owner direction: macOS and iOS.

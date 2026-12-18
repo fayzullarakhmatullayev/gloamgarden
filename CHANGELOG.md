@@ -3,7 +3,42 @@
 All notable changes to Gloamgarden are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
-## [Unreleased] — Playtest feedback rounds 2–5 — 2026-12-18
+## [0.3.1-m2] — Playtest build, Windows x64 + Linux x64 — 2026-12-18
+
+First public build with the round-4 and round-5 slice passes, and the first with a **Linux** download.
+Published as GitHub Release **`v0.3.1-m2`** with two archives built from the same commit:
+`Gloamgarden-v0.3.1-m2-windows-x64.zip` and `Gloamgarden-v0.3.1-m2-linux-x64.tar.gz`. The earlier
+`v0.3.0-m2` release (Windows only, M2 base build) is left untouched.
+
+### Added — Linux export (2026-12-18)
+
+- **`Linux` (x86_64) export preset** in `export_presets.cfg`: the same single self-contained
+  executable with the PCK embedded (`build/linux/Gloamgarden.x86_64`) and the same
+  `tests/*,tools/*` exclusions as `Windows Desktop`. No game code changed — the project is pure
+  GDScript with no native extensions, Windows-only paths or platform branches.
+- **`tools/package_release.ps1` now packages both platforms** (`-Platform all` is the default;
+  `windows` or `linux` builds one):
+  - `dist\Gloamgarden-v<version>-windows-x64.zip` — unchanged layout (flat: `Gloamgarden.exe` + docs);
+  - `dist\Gloamgarden-v<version>-linux-x64.tar.gz` — one top-level folder
+    `Gloamgarden-v<version>-linux-x64/` holding `Gloamgarden.x86_64` (stored **mode 755**, owned by
+    root, so it runs straight after extraction), `HOW TO PLAY.txt`, `CREDITS.txt` and
+    `Godot-License.txt`. Built with the GNU tar that ships with Git for Windows
+    (`--force-local --mode=755`), so no Linux machine or WSL is needed to make the archive;
+    Windows' system bsdtar was rejected because it stores `-rw-rw-rw-` and loses the executable bit.
+  - Each platform's export template (`windows_release_x86_64.exe`, `linux_release.x86_64`) is
+    checked only when that platform is requested.
+- **`tools/release/HOW TO PLAY.txt`** covers both systems: Linux extraction/run steps
+  (`tar -xzf …` then `./Gloamgarden-v0.3.1-m2-linux-x64/Gloamgarden.x86_64`, `chmod +x` fallback),
+  the Vulkan driver requirement for Forward+ on Linux, and the Linux save path
+  (`~/.local/share/godot/app_userdata/Gloamgarden/progress.cfg`).
+- **Version:** `project.godot` `config/version` and the Windows resource fields are now
+  `0.3.1-m2` / `0.3.1.0` (`test_project_config.gd` updated). Docs: `README.md` download/build
+  sections, `PLAN.md` §6.0/§9, `DECISIONS.md` ADR-0024.
+- **Verification:** the exported Linux binary was copied into WSL2 Ubuntu and booted headless
+  (main menu scene loads, exit 0, no script errors); the archive was extracted in Linux with
+  `tar -xzf` and the executable bit confirmed. Not yet run on a physical Linux desktop with a GPU
+  (no Vulkan window has been opened on Linux yet). The Windows archive was rebuilt from the same
+  commit and re-verified from an empty folder.
 
 ### Added — round-5 slice pass (2026-12-18): Spitter class, Sporecap
 

@@ -2,27 +2,43 @@
 
 > *"Where the light takes root."*
 
-A premium lane-defense game: cultivate luminous flora to hold back the Gloam in a hand-painted, living storybook garden at dusk. Built in **Godot 4.8** with typed **GDScript**, targeting **Windows / Steam** first.
+A premium lane-defense game: cultivate luminous flora to hold back the Gloam in a hand-painted, living storybook garden at dusk. Built in **Godot 4.8** with typed **GDScript**, targeting **Windows + Linux / Steam** first.
 
-**Status:** **M2 "Vertical slice" playable build complete (2026-12-18, v0.3.0-m2) + round-4 and round-5 slice passes (working tree, ahead of the published zip).** The deterministic simulation implements 8 flora, **9 Gloam creatures** (including the Rootbound Stag mini-boss, the Fortified **Cairnback** and the Spitter **Sporecap**), terrain effects, the Golden Hour → Dusk → Deep Night cycle, chill, Heartwood abilities (Dawnlance, Raincall), and six Hearthgarden gardens (1-1 … 1-6) ordered along a **day → night ladder**. Before each fight the **pre-battle briefing** gives you **6 empty loadout slots** to fill from the garden's selection and previews every Gloam kind that can appear in that garden; the battle's card bar is those six cards (`1`–`6`). The game has hand-authored SVG character art, a procedural audio director, a responsive HUD, level select, pause/result flow, and local progress saving. All headless checks pass. **The M2 exit gate is not yet passed** — see [Status & what's next](#status--whats-next).
+**Status:** **M2 "Vertical slice" playable build complete (2026-12-18, v0.3.1-m2 — Windows x64 and Linux x64) including the round-4 and round-5 slice passes.** The deterministic simulation implements 8 flora, **9 Gloam creatures** (including the Rootbound Stag mini-boss, the Fortified **Cairnback** and the Spitter **Sporecap**), terrain effects, the Golden Hour → Dusk → Deep Night cycle, chill, Heartwood abilities (Dawnlance, Raincall), and six Hearthgarden gardens (1-1 … 1-6) ordered along a **day → night ladder**. Before each fight the **pre-battle briefing** gives you **6 empty loadout slots** to fill from the garden's selection and previews every Gloam kind that can appear in that garden; the battle's card bar is those six cards (`1`–`6`). The game has hand-authored SVG character art, a procedural audio director, a responsive HUD, level select, pause/result flow, and local progress saving. All headless checks pass. **The M2 exit gate is not yet passed** — see [Status & what's next](#status--whats-next).
 
 ## Download and play (no install)
 
-Grab the latest Windows build from the **[Releases page](https://github.com/fayzullarakhmatullayev/gloamgarden/releases/latest)**:
-download `Gloamgarden-v0.3.0-m2-windows-x64.zip`, unzip it anywhere and double-click `Gloamgarden.exe`.
-It is one self-contained executable (game data embedded — no installer, no Godot needed) for
-**Windows 10/11 64-bit**. `HOW TO PLAY.txt`, `CREDITS.txt` and the Godot engine's license
-(`Godot-License.txt`) are inside the zip.
+Grab the latest build from the **[Releases page](https://github.com/fayzullarakhmatullayev/gloamgarden/releases/latest)**.
+The same game is published for two platforms, each as one self-contained executable (game data
+embedded — no installer, no Godot needed):
 
-- This is an early, **unsigned** playtest build (M2 vertical slice, six gardens). If SmartScreen
-  warns, choose **More info → Run anyway**.
-- Note: the published `v0.3.0-m2` zip is the build from commit `58ca652` — it predates the
-  round-4 and round-5 slice passes (pre-battle briefing, day → night garden order, Cairnback,
-  Sporecap), which are in the repo and will be in the next packaged release.
-- To rebuild the zip yourself:
+- **Windows 10/11, 64-bit** — `Gloamgarden-v0.3.1-m2-windows-x64.zip`: unzip it anywhere and
+  double-click `Gloamgarden.exe`.
+- **Linux, x86_64** — `Gloamgarden-v0.3.1-m2-linux-x64.tar.gz`:
+  `tar -xzf Gloamgarden-v0.3.1-m2-linux-x64.tar.gz` then run
+  `./Gloamgarden-v0.3.1-m2-linux-x64/Gloamgarden.x86_64`. Needs a Vulkan graphics driver
+  (Godot's Forward+ renderer; Intel/AMD Mesa or NVIDIA). The binary is stored executable
+  (mode 755) in the archive.
+
+`HOW TO PLAY.txt`, `CREDITS.txt` and the Godot engine's license (`Godot-License.txt`) are inside
+both archives.
+
+- This is an early, **unsigned** playtest build (M2 vertical slice, six gardens). If Windows
+  SmartScreen warns, choose **More info → Run anyway**. The Linux binary is not signed either
+  (your desktop may ask you to trust it).
+- The older `v0.3.0-m2` release (Windows only, 7 Gloam, no briefing) is still on the Releases
+  page for history; `v0.3.1-m2` supersedes it.
+- **Linux has no OS-specific game code** — the project is pure GDScript with no native
+  extensions, and `export_presets.cfg` carries a `Linux` (x86_64) preset next to
+  `Windows Desktop`. The `v0.3.1-m2` Linux build was verified under WSL2 Ubuntu (headless boot,
+  exit 0, no script errors), not yet on a physical Linux desktop with a GPU.
+- To rebuild the archives yourself:
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools\package_release.ps1`
-  (needs Godot 4.8 + the 4.8 export templates — the script header has the one-time setup; the
-  export preset is `export_presets.cfg`, the bundled text files are in `tools\release\`).
+  builds both (`-Platform windows` or `-Platform linux` builds just one). It needs Godot 4.8 +
+  the 4.8 export templates (`windows_release_x86_64.exe` and `linux_release.x86_64`; the script
+  header has the one-time setup) and, for the Linux archive, the GNU tar that ships with Git for
+  Windows (so the executable bit is preserved). The presets are in `export_presets.cfg`, the
+  bundled text files in `tools\release\`.
 
 ## Start here
 
@@ -31,7 +47,7 @@ It is one self-contained executable (game data embedded — no installer, no God
 | [`docs/PLAN.md`](docs/PLAN.md) | Master plan: vision, gameplay, art/audio direction, architecture, scope, roadmap, Steam launch plan, risks |
 | [`docs/RULES_SPEC.md`](docs/RULES_SPEC.md) | Exact simulation rules and tick contract (**v3 — M2 implemented**) |
 | [`docs/ART_BIBLE.md`](docs/ART_BIBLE.md) | Visual/audio north star, palette, shape language, style-frame brief, §11 M2 implementation notes |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decision records (ADR-0001…0023) |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decision records (ADR-0001…0024) |
 | [`docs/CREDITS.md`](docs/CREDITS.md) | Third-party asset and license log (currently: no third-party art/audio/fonts) |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed, verified results, known limitations |
 
@@ -202,7 +218,7 @@ Full gamepad mapping, remapping UI and a settings screen are **not yet implement
 
 ```text
 project.godot              Godot 4.8 project (Forward+, 2D HDR, 1920x1080, Settings + Sfx autoloads, input map)
-export_presets.cfg         "Windows Desktop" export preset (single x86_64 exe with embedded PCK; tests/ and tools/ excluded)
+export_presets.cfg         "Windows Desktop" and "Linux" (x86_64) export presets (single exe with embedded PCK; tests/ and tools/ excluded)
 icon.svg                   Emblem placeholder
 src/
   core/
@@ -235,9 +251,9 @@ tools/
   slice_demo.gd            Headless SliceBot playthrough of Hearthgarden 1-1 … 1-6 (exit 0 on victory)
   battle_capture.gd        Scripted / fast-forwarded Movie Maker captures of menus and battle moments
   setup_input_map.gd       Regenerates [input] actions in project.godot
-  package_release.ps1      Exports the Windows preset and zips the playable build into dist\ (see "Download and play")
+  package_release.ps1      Exports the Windows and/or Linux preset and packages dist\ archives (see "Download and play")
   release/                 Text files bundled in the download: HOW TO PLAY.txt, CREDITS.txt, Godot-License.txt
-docs/                      PLAN, RULES_SPEC (v3), ART_BIBLE (v0.2), DECISIONS (ADR-0001…0023), CREDITS
+docs/                      PLAN, RULES_SPEC (v3), ART_BIBLE (v0.2), DECISIONS (ADR-0001…0024), CREDITS
 .github/workflows/ci.yml   Headless CI on Windows (import, 176 tests, sim demo/bench, greybox + slice bots)
 ```
 
@@ -250,7 +266,7 @@ sprites, procedural audio, HUD, pause, progress saving, slice bot proofs, and 17
 A playable Windows x64 build is exported and published as a GitHub Release zip (see
 [Download and play](#download-and-play-no-install)).
 
-**Round-4 slice pass (built 2026-12-18, in the repo):**
+**Round-4 slice pass (built 2026-12-18, shipped in v0.3.1-m2):**
 - **Pre-battle briefing** (`src/ui/briefing.*`): six empty slots, selection pool per garden
   (`card_pool`: 6 / 7 / 8 flora), "Recommended" auto-fill (`R`), Start Battle only when all six
   slots are filled; the chosen six become the battle card bar on `1`–`6` and are hashed by the
@@ -263,7 +279,7 @@ A playable Windows x64 build is exported and published as a GitHub Release zip (
 - Re-pinned SliceBot baselines for the recommended six (all six gardens still won). Details:
   `docs/PLAN.md` §6.0, `docs/DECISIONS.md` ADR-0022, `CHANGELOG.md` [Unreleased].
 
-**Round-5 slice pass (built 2026-12-18, in the repo):**
+**Round-5 slice pass (built 2026-12-18, shipped in v0.3.1-m2):**
 - **Spitter class:** new `spitter` behaviour in `battle_sim.gd` (additive; `SIM_VERSION` stays 3,
   1-1 … 1-3 baselines unchanged) — a ground Gloam that walks in from the mist road, stops 2.2
   plots out of melee reach and spits at the front-most non-hazard flora in its lane; never bites;
@@ -275,7 +291,20 @@ A playable Windows x64 build is exported and published as a GitHub Release zip (
   now shows 9 Gloam; briefing adds the **Spitter** chip and a 64 px tight row layout for 1-6's
   nine enemy rows; new `sporecap` capture mode (1-5).
 - Re-pinned SliceBot baselines for 1-4 / 1-5 / 1-6 (all six gardens still won; 176 tests).
-  Details: `docs/PLAN.md` §6.0, `docs/DECISIONS.md` ADR-0023, `CHANGELOG.md` [Unreleased].
+  Details: `docs/PLAN.md` §6.0, `docs/DECISIONS.md` ADR-0023, `CHANGELOG.md`.
+
+**Linux build + v0.3.1-m2 release (2026-12-18):**
+- New **`Linux` (x86_64)** export preset in `export_presets.cfg` (same embedded-PCK single
+  executable, same `tests/*,tools/*` exclusions as Windows). No game code needed changing: the
+  project is pure GDScript with no native extensions or Windows-only paths.
+- `tools/package_release.ps1` now builds **both** platforms by default (`-Platform all`):
+  `dist\Gloamgarden-v<version>-windows-x64.zip` and
+  `dist\Gloamgarden-v<version>-linux-x64.tar.gz` (one top-level folder; the binary stored mode
+  755 so it is executable after extraction).
+- Version bumped to **`0.3.1-m2`**; GitHub Release **`v0.3.1-m2`** carries both archives built
+  from the same commit (the `v0.3.0-m2` release is left untouched).
+- `HOW TO PLAY.txt` has Linux run instructions and the Linux save path. Details:
+  `docs/DECISIONS.md` ADR-0024, `CHANGELOG.md` [0.3.1-m2].
 
 **Not done yet / open:**
 - **The M2 gate (`PLAN.md` §6.1) is open:** no human or external playtests yet (fun, first-time
@@ -284,15 +313,14 @@ A playable Windows x64 build is exported and published as a GitHub Release zip (
 - **Final art and audio:** the current sprites are in-house vector art and the audio is
   procedurally synthesised; licensed fonts, commissioned art and a composed adaptive score are
   still the recommended investment (see `PLAN.md` §9 item 1).
-- **Shipping plumbing:** the Windows export is unsigned and needs a run on a machine that has
-  never had Godot installed; still missing are the settings screen, display settings application
-  (windowed/fullscreen), rebind UI, full gamepad mapping, a macOS/Linux export, and the Steam stub.
+- **Shipping plumbing:** the exports are unsigned and need a run on a real machine that has never
+  had Godot installed (the Linux build has only been booted headless under WSL2 so far, not on a
+  Linux desktop with a GPU); still missing are the settings screen, display settings application
+  (windowed/fullscreen), rebind UI, full gamepad mapping, a macOS export, and the Steam stub.
 - Git: `main` is pushed on GitHub and CI runs from `.github/workflows/ci.yml`.
 - **Still open from the round-4 direction:** more roster entries across the §2.6 toughness ×
-  damage matrix (a Disruptor Gloam, more flora delivery types), a human playtest of the new
-  briefing flow, and a rebuilt public release that includes the round-4 and round-5 passes (the
-  published `v0.3.0-m2` zip predates both). Details: `docs/PLAN.md` §2.6, §2.9–2.10, §10 items
-  6–7 and ADR-0022/0023.
+  damage matrix (a Disruptor Gloam, more flora delivery types) and a human playtest of the new
+  briefing flow. Details: `docs/PLAN.md` §2.6, §2.9–2.10, §10 items 6–7 and ADR-0022/0023.
 
 ## Roadmap in one line
 
