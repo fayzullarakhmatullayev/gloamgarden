@@ -1,0 +1,153 @@
+====================================================================
+  GLOAMGARDEN - HOW TO PLAY
+  "Where the light takes root."
+  Playtest build v0.3.0-m2  (M2 "Vertical slice", 2026-12-18)
+====================================================================
+
+--------------------------------------------------------------------
+ GETTING STARTED
+--------------------------------------------------------------------
+1. Unzip this whole folder anywhere you like
+   (for example  Documents\Gloamgarden).
+2. Double-click  Gloamgarden.exe .
+3. Click "Enter Hearthgarden", pick a garden and play.
+
+That is all: there is no installer and no extra download. The game is
+one self-contained executable.
+
+Windows SmartScreen: this early build is not code-signed, so Windows
+may show "Windows protected your PC". Click "More info", then
+"Run anyway".
+
+System: Windows 10 or 11, 64-bit, with a reasonably modern graphics
+card (Direct3D 12 or Vulkan). The game opens in a 1280x720 window and
+scales if you resize or maximize it.
+
+--------------------------------------------------------------------
+ THE IDEA IN 30 SECONDS
+--------------------------------------------------------------------
+You are the Lamplighter of Hearthgarden. Gloam creatures march from
+the right along five lanes toward your garden gate. Plant glowing
+flora on the soil to stop them. Survive every wave to win.
+
+- Golden stars called LUMEN are your money. Click a star to collect
+  it before its ring runs out (10 seconds).
+  * Most stars fall from the top of the garden and land on the open
+    ground at the lower-right corner of their plot, beside any plant.
+  * A Lanternbud makes its own star, which fades in right next to
+    the plant - no need to wait for it to drop.
+- To plant: press a card number (1-8) or click a card, then click a
+  highlighted plot. Each card costs Lumen and recharges after use.
+- Each lane has a Wardstone with one save: if a creature reaches the
+  steps, the stone clears the whole lane once. A second creature
+  reaching the steps in that lane loses the battle.
+
+--------------------------------------------------------------------
+ CONTROLS
+--------------------------------------------------------------------
+  Left click ......... collect a star / plant on a plot / pick a lane
+                       for an ability / press buttons
+  1 - 8 .............. select or deselect a flora card
+  Right click ........ cancel the selected card or tool
+  X .................. shovel: click a plant to uproot it
+                       (no refund; the card keeps recharging)
+  Q .................. Dawnlance  (Heartwood ability, 45 s cooldown)
+  E .................. Raincall  (Heartwood ability, 60 s cooldown)
+  Tab ................ game speed  1x -> 1.5x -> 2x
+  Esc ................ pause / resume (Retry and Quit are here)
+  F3 ................. performance overlay (for testers)
+
+Gamepad: only Pause (Start) and Cancel (B) are mapped so far.
+
+--------------------------------------------------------------------
+ TIPS THAT MAKE THE GAME CLICK
+--------------------------------------------------------------------
+- Click stars first. Stars take click priority over planting, so a
+  quick click near a plant always gathers the star.
+- Lanternbud is your economy: plant one or two early, then build
+  defenders in every lane that gets pushed.
+- Bramble Bulwark walls are cheap (50) and buy time; Thistle Slinger
+  shoots down its own lane; Cinderbloom lobs splash damage across
+  three lanes and ignores armor.
+- FLYING ENEMIES (Gloam Moth): cards that can hit flyers wear a
+  GOLDEN WING MARK on the card - only Twinbell and Heartroot have
+  one. When a Moth appears, those cards pulse gold and the Moth
+  wears the same wing badge. Dawnlance (Q) also hits flyers.
+  Thistle, Cinderbloom, Frostfern, Caltrop, Bramble and Lanternbud
+  cannot touch a Moth.
+- Armored Barkbacks shrug off small hits - use Cinderbloom,
+  Heartroot or Dawnlance.
+- Burrowers tunnel under the first blocker they meet, unless there
+  is Stone directly to that blocker's left - use it.
+- Bloaters split into two Gloamlings when they die, unless they are
+  chilled at that moment (Frostfern, Caltrop Creeper, Raincall).
+- Stone and pond cannot be planted on. Ponds slow ground Gloam.
+  Shade halves Lanternbud output. High ground extends the reach of
+  ranged flora.
+- The sky changes during a garden: Golden Hour -> Dusk -> Deep Night.
+  At Deep Night non-boss Gloam move faster and the final waves come.
+- Dawnlance (Q): pick a lane, then click it - 150 damage to every
+  Gloam in that lane, ignoring armor, flyers included.
+- Raincall (E): heals all your flora 35% and chills every non-boss
+  Gloam for 4 seconds.
+- The Rootbound Stag (boss in 1-3 and 1-6) charges and flattens the
+  first plant it hits, then staggers and shows a golden weak point.
+  Hit the weak point (x1.5 damage, ignores armor) while it is down.
+
+--------------------------------------------------------------------
+ THE SIX GARDENS
+--------------------------------------------------------------------
+All six are open from the start; start with 1-1 First Light.
+
+  1-1  First Light ............ Meadow, morning.    5 cards, Dawnlance.
+  1-2  Root and Bramble ....... Terrace, high noon. 7 cards, both skills.
+  1-3  The Rootbound Stag ..... Grove, golden hour. 8 cards, boss.
+  1-4  Lilypond Crossing ...... Lilypond, afternoon. Ponds everywhere.
+  1-5  Ember Orchard .......... Orchard, evening.   Big Stag-free swarms.
+  1-6  Heartwood Midnight ..... Heartwood, midnight. All enemies + boss.
+
+Beating a garden marks it "Held" and records your best time. The
+result screen offers "Next Garden".
+
+--------------------------------------------------------------------
+ THE FLORA (cards)
+--------------------------------------------------------------------
+  Lanternbud ........  50  Makes Lumen. Fragile.
+  Thistle Slinger ... 100  Shoots down its own lane (ground only).
+  Bramble Bulwark ...  50  A 400 HP wall.
+  Cinderbloom ....... 175  Lobbed splash damage, 3 lanes, ignores armor.
+  Frostfern ......... 125  Chills nearby ground Gloam (slows them).
+  Twinbell .......... 150  Hits its lane and the one next to it; HITS
+                           FLYERS.
+  Caltrop Creeper ...  75  Ground hazard: cuts and chills walkers.
+  Heartroot ......... 300  Charges up, then sears its whole lane;
+                           HITS FLYERS, ignores armor.
+
+--------------------------------------------------------------------
+ IF SOMETHING GOES WRONG
+--------------------------------------------------------------------
+- Black window or crash on a laptop with two graphics cards: try
+  starting the game from a command prompt with a different renderer
+    Gloamgarden.exe --rendering-driver vulkan
+  or
+    Gloamgarden.exe --rendering-driver d3d12
+- Shaders or visuals look broken on a very old GPU: update your
+  graphics driver, or try
+    Gloamgarden.exe --rendering-driver d3d12
+- Progress is saved automatically after each garden, on this PC only:
+    %APPDATA%\Godot\app_userdata\Gloamgarden\progress.cfg
+  Delete that file to reset your progress.
+- Window size: resize or maximize it like any normal window.
+
+--------------------------------------------------------------------
+ ABOUT THIS BUILD
+--------------------------------------------------------------------
+This is an early public playtest build (the M2 "Vertical slice"): six
+gardens, eight flora, seven Gloam creatures and a boss, two Heartwood
+abilities, and procedural audio. It is not the final game. Full gamepad
+support, a settings/rebinding screen, more gardens and final art and
+music are still to come before the Steam release.
+
+Credits and licenses are in CREDITS.txt and Godot-License.txt.
+Source code and issue tracker:
+    https://github.com/fayzullarakhmatullayev/gloamgarden

@@ -13,7 +13,7 @@ the Godot Engine itself (and development tools that do not ship).
 
 | Item | Version | License | Notes |
 |---|---|---|---|
-| Godot Engine | 4.8 stable (`6b1d9928d`) | MIT | Engine/runtime; not a game asset. License text to be included in the shipped build. |
+| Godot Engine | 4.8 stable (`6b1d9928d`) | MIT | Engine/runtime; not a game asset. License text ships in the downloadable build: `tools/release/Godot-License.txt` (Godot 4.8's full `COPYRIGHT.txt`, 100,339 bytes) is zipped beside `Gloamgarden.exe` as `Godot-License.txt`, with `tools/release/CREDITS.txt` naming the engine. An in-game credits screen is still to come. |
 
 ## Fonts
 
@@ -51,7 +51,7 @@ audio pass.
 | Tool | License | Use |
 |---|---|---|
 | Godot Engine editor | MIT | Editor, import, headless tests, Movie Maker captures |
-| Git | GPL-2.0 | Version control (`origin` on GitHub; one pushed commit, M1/M2 changes uncommitted) |
+| Git | GPL-2.0 | Version control (`origin` on GitHub, public repo) |
 | GitHub Actions | — | CI (workflow added; run status unconfirmed) |
 
 ## Pending before Steam
@@ -62,7 +62,9 @@ audio pass.
       commercial rights + source-file delivery; record any new assets here.
 - [ ] Decide on a composer / sound designer for recorded music, ambience, and SFX, or confirm that
       the procedural audio ships as final; record agreements here.
-- [ ] Include the Godot MIT license text in the exported build (engine license screen / credits).
+- [x] Include the Godot MIT license text in the exported build — done 2026-12-18: the Windows
+      release zip ships `Godot-License.txt` (Godot 4.8's full `COPYRIGHT.txt`) and `CREDITS.txt`
+      beside `Gloamgarden.exe`. Still to add an in-game credits/license screen before Steam.
 - [ ] Verify Steam AI-content disclosure requirements if any generative tool contributes to a
       shipped asset (current slice assets are hand-authored / code-generated with no generative
       model output).
