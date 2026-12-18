@@ -9,7 +9,7 @@ GAME CONTENT
 
   - All flora and Gloam creature art is hand-authored vector
     illustration (SVG) created for this project.
-  - All sound effects (46 effects) and the 16-second music loop are
+  - All sound effects (47 effects) and the 16-second music loop are
     synthesised at runtime by the game's own code
     (src/audio/sfx_director.gd). No recorded samples, loops, music
     or third-party audio files are included.

@@ -1,7 +1,8 @@
 extends "res://tests/framework/test_case.gd"
 ## M2 enemies: Gloam Moth (flying), Burrower (tunnels under the first blocker),
-## Bloater (splits on death unless chilled or felled quickly), and the
-## Rootbound Stag mini-boss (charge telegraph, stagger, weak point, phase 2).
+## Bloater (splits on death unless chilled or felled quickly), the Sporecap
+## (ranged Spitter), and the Rootbound Stag mini-boss (charge telegraph, stagger,
+## weak point, phase 2).
 
 
 func _events_of(events: Array[SimEvent], type: StringName) -> Array[SimEvent]:
@@ -495,3 +496,180 @@ func test_rootbound_stag_phase_two_summon_cadence_uses_the_only_adjacent_lane_at
 	assert_eq([later_spawns[0].tick, later_spawns[1].tick], [482, 482], "timer hits 0 in enemy phase 481; pending spawns resolve at 482")
 	assert_eq([int(later_spawns[0].data["lane"]), int(later_spawns[1].data["lane"])], [1, 1])
 	assert_true(sim.find_enemy(1) != null, "the Stag is still alive (walking, then telegraphing/charging)")
+
+
+# ---------------------------------------------------------------------------
+# Sporecap (Spitter)
+# ---------------------------------------------------------------------------
+
+func test_sporecap_stops_out_of_reach_and_spits_the_front_flora() -> void:
+	# A Sporecap walks until the rightmost non-hazard flora ahead in its lane
+	# is within 2200 units (2.2 columns), stands still and spits a 16-damage
+	# glob every 60 ticks. It never bites: every flora hit it causes is a spit.
+	var sim := BattleSim.new(1, _cfg({
+		"flora_defs": _free_bulwark_defs(),
+		"spawns": [{"tick": 1, "lane": 2, "kind": "sporecap", "x": 7600}],
+	}))
+	sim.enqueue_command({"type": "plant_flora", "flora": "bramble_bulwark", "lane": 2, "column": 4})  # front
+	sim.enqueue_command({"type": "plant_flora", "flora": "bramble_bulwark", "lane": 2, "column": 1})  # behind
+	sim.enqueue_command({"type": "plant_flora", "flora": "bramble_bulwark", "lane": 1, "column": 4})  # other lane
+
+	var log: Array[SimEvent] = []
+	for _i in 299:
+		sim.tick()
+		log.append_array(sim.drain_events())
+	var enemy: SimEnemy = sim.enemies[0]
+	assert_eq(enemy.kind, &"sporecap")
+	assert_eq(enemy.behavior, &"spitter")
+	assert_eq(enemy.pos_x, 6703, "still walking: 7600 - 3 * 299")
+	assert_eq(_events_of(log, BattleSim.EVENT_ENEMY_SPAT).size(), 0, "no spore glob out of range")
+	assert_eq(_events_of(log, BattleSim.EVENT_FLORA_HIT).size(), 0)
+
+	sim.tick()  # tick 300: 6703 -> 6700 = wall (4500) + 2200, in range: first spit
+	log.append_array(sim.drain_events())
+	assert_eq(enemy.pos_x, 6700, "stops exactly at attack range")
+	var spats: Array[SimEvent] = _events_of(log, BattleSim.EVENT_ENEMY_SPAT)
+	assert_eq(spats.size(), 1)
+	assert_eq(spats[0].tick, 300)
+	var d: Dictionary = spats[0].data
+	assert_eq(int(d["enemy_id"]), enemy.id)
+	assert_eq(d["kind"], &"sporecap")
+	assert_eq(int(d["lane"]), 2)
+	assert_eq(int(d["x"]), 6700)
+	assert_eq(d["target_kind"], &"bramble_bulwark")
+	assert_eq(int(d["column"]), 4, "targets the front-most flora, not the col-1 wall")
+	assert_eq(int(d["target_x"]), 4500)
+	assert_eq(int(d["damage"]), 16)
+	assert_eq(int(d["hp"]), 384)
+	assert_eq(sim.get_flora_at(2, 4).hp, 384)
+	assert_eq(sim.get_flora_at(2, 1).hp, 400, "the wall behind is not targeted")
+	assert_eq(sim.get_flora_at(1, 4).hp, 400, "the other lane is not targeted")
+
+	# 60-tick cadence and stand-still: spits again at 360, 420, ...
+	for _i in 60:
+		sim.tick()
+		log.append_array(sim.drain_events())
+	spats = _events_of(log, BattleSim.EVENT_ENEMY_SPAT)
+	assert_eq(spats.size(), 2, "one glob per 60 ticks")
+	assert_eq(spats[1].tick, 360)
+	assert_eq(int(spats[1].data["hp"]), 368)
+	assert_eq(enemy.pos_x, 6700, "the Sporecap never closes into biting range")
+
+	# 25 globs (25 * 16 = 400) fell the wall at tick 300 + 24 * 60 = 1740.
+	for _i in 1380:  # ticks 361..1740
+		sim.tick()
+		log.append_array(sim.drain_events())
+	spats = _events_of(log, BattleSim.EVENT_ENEMY_SPAT)
+	assert_eq(spats.size(), 25)
+	assert_eq(spats[24].tick, 1740)
+	assert_eq(int(spats[24].data["hp"]), 0)
+	assert_eq(sim.get_flora_at(2, 4), null, "the front wall is slimed")
+	var died: Array[SimEvent] = _events_of(log, BattleSim.EVENT_FLORA_DIED)
+	assert_eq(died.size(), 1)
+	assert_eq(died[0].tick, 1740)
+	assert_eq(died[0].data["reason"], "spat")
+	assert_eq(int(died[0].data["enemy_id"]), enemy.id)
+	assert_eq(int(died[0].data["column"]), 4)
+	var hits: Array[SimEvent] = _events_of(log, BattleSim.EVENT_FLORA_HIT)
+	assert_eq(hits.size(), 25, "every flora hit was a spit; the Sporecap never bites")
+	assert_eq(sim.flora_lost_count, 1)
+	assert_eq(enemy.pos_x, 6700)
+
+	# With the front wall gone the far wall at col 1 is 5200 away: it walks
+	# again, covering 3000 units in 1000 ticks, and spits from 3700.
+	sim.tick()  # tick 1741
+	log.append_array(sim.drain_events())
+	assert_eq(enemy.pos_x, 6697, "resumes walking once nothing is in spit range")
+	for _i in 999:  # ticks 1742..2740
+		sim.tick()
+		log.append_array(sim.drain_events())
+	spats = _events_of(log, BattleSim.EVENT_ENEMY_SPAT)
+	assert_eq(spats.size(), 26)
+	assert_eq(spats[25].tick, 2740, "1000 ticks of walking, then it spits at once")
+	assert_eq(int(spats[25].data["column"]), 1)
+	assert_eq(int(spats[25].data["x"]), 3700)
+	assert_eq(int(spats[25].data["hp"]), 384)
+	assert_eq(enemy.pos_x, 3700)
+
+
+func test_sporecap_cannot_spit_from_the_mist_road_and_never_bites_the_edge_wall() -> void:
+	# Spawned on the mist road (x >= 9000) with a wall at the right-hand edge
+	# of the lawn, the Sporecap must step onto the lawn before it can spit,
+	# and it stops there: 8998 is well short of the col-8 contact point (8750).
+	var sim := BattleSim.new(1, _cfg({
+		"spawns": [{"tick": 1, "lane": 2, "kind": "sporecap", "x": 9100}],
+	}))
+	sim.enqueue_command({"type": "plant_flora", "flora": "bramble_bulwark", "lane": 2, "column": 8})
+	var log: Array[SimEvent] = []
+	for _i in 33:
+		sim.tick()
+		log.append_array(sim.drain_events())
+	var enemy: SimEnemy = sim.enemies[0]
+	assert_eq(enemy.pos_x, 9001, "still on the mist road after 33 ticks: 9100 - 3 * 33")
+	assert_eq(_events_of(log, BattleSim.EVENT_ENEMY_SPAT).size(), 0, "no spitting from off the lawn")
+	assert_eq(_events_of(log, BattleSim.EVENT_FLORA_HIT).size(), 0)
+	sim.tick()  # tick 34: 9001 -> 8998 (on the lawn), and the wall is 498 away: spit
+	log.append_array(sim.drain_events())
+	assert_eq(enemy.pos_x, 8998)
+	var spats: Array[SimEvent] = _events_of(log, BattleSim.EVENT_ENEMY_SPAT)
+	assert_eq(spats.size(), 1)
+	assert_eq(spats[0].tick, 34, "first on-lawn tick")
+	assert_eq(int(spats[0].data["x"]), 8998)
+	assert_eq(int(spats[0].data["column"]), 8)
+	assert_eq(int(spats[0].data["hp"]), 384)
+	for _i in 60:
+		sim.tick()
+		log.append_array(sim.drain_events())
+	spats = _events_of(log, BattleSim.EVENT_ENEMY_SPAT)
+	assert_eq(spats.size(), 2)
+	assert_eq(spats[1].tick, 94)
+	assert_eq(enemy.pos_x, 8998, "stands at the lawn's edge instead of walking to the wall")
+	assert_eq(sim.get_flora_at(2, 8).hp, 368)
+	assert_eq(_events_of(log, BattleSim.EVENT_FLORA_HIT).size(), 2, "two spits, zero bites")
+
+
+func test_sporecap_ignores_caltrop_as_a_target_and_thorns_still_cut_it() -> void:
+	# Only a Caltrop Creeper at col 6 and a wall at col 1 in the lane: the
+	# Caltrop is within reach but is never a target, so the Sporecap walks
+	# over the thorns (taking 8 damage and a chill pulse every 30 ticks) all
+	# the way to 1500 + 2200 = 3700 before its first glob flies.
+	var sim := BattleSim.new(1, _cfg({
+		"flora_defs": _free_bulwark_defs(),
+		"spawns": [{"tick": 1, "lane": 0, "kind": "sporecap", "x": 6900}],
+	}))
+	sim.enqueue_command({"type": "plant_flora", "flora": "caltrop_creeper", "lane": 0, "column": 6})
+	sim.enqueue_command({"type": "plant_flora", "flora": "bramble_bulwark", "lane": 0, "column": 1})
+	var log: Array[SimEvent] = []
+	var first_spat: SimEvent = null
+	for _i in 3000:
+		sim.tick()
+		for event in sim.drain_events():
+			log.append(event)
+			if event.type == BattleSim.EVENT_ENEMY_SPAT and first_spat == null:
+				first_spat = event
+		if first_spat != null:
+			break
+	assert_true(first_spat != null, "the Sporecap reaches the wall and spits")
+	assert_eq(int(first_spat.data["column"]), 1, "globs go to the wall, never the Caltrop")
+	assert_eq(first_spat.data["target_kind"], &"bramble_bulwark")
+	var spat_x: int = int(first_spat.data["x"])
+	assert_true(spat_x <= 3700 and spat_x > 3690, "stopped at the range edge (1500 + 2200), past the thorns: %d" % spat_x)
+	var enemy: SimEnemy = sim.enemies[0]
+	assert_eq(enemy.pos_x, spat_x, "stands still at the range edge")
+	var caltrop: SimFlora = sim.get_flora_at(0, 6)
+	assert_true(caltrop != null and caltrop.alive)
+	assert_eq(caltrop.hp, 60, "the Caltrop is untouched")
+	# The thorns cut the Sporecap while it crossed column 6: 8 damage per pulse.
+	var thorn_hits: Array[SimEvent] = []
+	var thorn_damage: int = 0
+	for event in _events_of(log, BattleSim.EVENT_ENEMY_HIT):
+		if int(event.data["enemy_id"]) == enemy.id and event.data["source"] == &"caltrop":
+			thorn_hits.append(event)
+			thorn_damage += int(event.data["amount"])
+	assert_true(thorn_hits.size() >= 10, "every 30 ticks in the thorn column cuts the Sporecap")
+	assert_eq(thorn_damage, thorn_hits.size() * 8)
+	assert_eq(enemy.hp, 200 - thorn_damage, "the thorns are the only damage it took")
+	# The pulses only land while it is inside column 6 [6000, 7000).
+	for hit in thorn_hits:
+		var hit_x: int = int(hit.data["x"])
+		assert_true(hit_x >= 6000 and hit_x < 7000, "thorns bite inside their own column")

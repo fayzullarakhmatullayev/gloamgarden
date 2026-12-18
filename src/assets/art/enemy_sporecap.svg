@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C8FF6E" stop-opacity="0.44"/>
+      <stop offset="100%" stop-color="#C8FF6E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="stem" cx="36%" cy="26%" r="84%">
+      <stop offset="0%" stop-color="#E4D2FF"/>
+      <stop offset="34%" stop-color="#B08AE4"/>
+      <stop offset="70%" stop-color="#6E4CB0"/>
+      <stop offset="100%" stop-color="#3A2670"/>
+    </radialGradient>
+    <radialGradient id="cap" cx="34%" cy="22%" r="86%">
+      <stop offset="0%" stop-color="#FFD2F2"/>
+      <stop offset="30%" stop-color="#F27AD6"/>
+      <stop offset="66%" stop-color="#B244C8"/>
+      <stop offset="100%" stop-color="#5A2A90"/>
+    </radialGradient>
+    <radialGradient id="gill" cx="50%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#4A2A7A"/>
+      <stop offset="100%" stop-color="#261444"/>
+    </radialGradient>
+    <radialGradient id="eye" cx="40%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#FBFFE0"/>
+      <stop offset="42%" stop-color="#DCFF5A"/>
+      <stop offset="100%" stop-color="#7FB828"/>
+    </radialGradient>
+    <radialGradient id="spot" cx="38%" cy="30%" r="74%">
+      <stop offset="0%" stop-color="#FFFFE4"/>
+      <stop offset="50%" stop-color="#E6FF7A"/>
+      <stop offset="100%" stop-color="#9ED83C"/>
+    </radialGradient>
+    <radialGradient id="glob" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#F4FFC8"/>
+      <stop offset="48%" stop-color="#B6F65A"/>
+      <stop offset="100%" stop-color="#4EA83A"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="124" fill="url(#aura)"/>
+
+  <!-- stubby little feet -->
+  <path d="M84 204 C72 216 74 226 92 228 L112 228 L112 202 Z" fill="#4A2E88" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M172 204 C184 216 182 226 164 228 L144 228 L144 202 Z" fill="#4A2E88" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- little arms, one raised to fling a glob -->
+  <path d="M62 160 C40 158 28 170 32 186 C46 192 60 184 66 172 Z" fill="#7C58BC" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M196 160 C220 154 234 162 234 176 C222 188 206 184 194 172 Z" fill="#7C58BC" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- bulbous stem body -->
+  <path d="M128 96 C182 96 200 132 196 164 C192 198 168 214 128 214 C88 214 64 198 60 164 C56 132 74 96 128 96 Z" fill="url(#stem)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="86" cy="150" rx="18" ry="30" fill="#FFFFFF" opacity="0.22" transform="rotate(18 86 150)"/>
+  <!-- pale belly spots -->
+  <circle cx="78" cy="188" r="6" fill="#E6D6FF" opacity="0.65"/>
+  <circle cx="176" cy="186" r="8" fill="#E6D6FF" opacity="0.55"/>
+  <circle cx="164" cy="200" r="4" fill="#E6D6FF" opacity="0.5"/>
+
+  <!-- determined eyes -->
+  <ellipse cx="104" cy="158" rx="18" ry="17" fill="url(#eye)" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="154" cy="158" rx="18" ry="17" fill="url(#eye)" stroke="#2E1A3E" stroke-width="6"/>
+  <circle cx="100" cy="162" r="7.5" fill="#3E6E1E"/>
+  <circle cx="150" cy="162" r="7.5" fill="#3E6E1E"/>
+  <circle cx="100" cy="162" r="3.8" fill="#16260A"/>
+  <circle cx="150" cy="162" r="3.8" fill="#16260A"/>
+  <circle cx="108" cy="153" r="4.4" fill="#FFFFFF"/>
+  <circle cx="158" cy="153" r="4.4" fill="#FFFFFF"/>
+  <circle cx="96" cy="168" r="2" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="146" cy="168" r="2" fill="#FFFFFF" opacity="0.8"/>
+  <!-- grumpy brow line -->
+  <path d="M84 142 C96 140 110 144 116 150" fill="none" stroke="#2E1A3E" stroke-width="8" stroke-linecap="round"/>
+  <path d="M174 142 C162 140 148 144 142 150" fill="none" stroke="#2E1A3E" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- puckered spitting mouth with a glowing spore glob -->
+  <ellipse cx="128" cy="192" rx="17" ry="13" fill="#22103E" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="128" cy="193" rx="10" ry="7" fill="url(#glob)"/>
+  <circle cx="125" cy="190" r="2.6" fill="#FFFFFF" opacity="0.85"/>
+  <ellipse cx="94" cy="184" rx="8" ry="5" fill="#FF9AD0" opacity="0.4"/>
+  <ellipse cx="162" cy="184" rx="8" ry="5" fill="#FF9AD0" opacity="0.4"/>
+
+  <!-- gills peeking under the cap rim -->
+  <path d="M58 116 C84 140 172 140 198 116 C206 134 178 150 128 150 C78 150 50 134 58 116 Z" fill="url(#gill)" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M92 134 L96 144 M116 139 L117 149 M140 139 L139 149 M164 134 L160 144" fill="none" stroke="#8A66C8" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- big spotted mushroom cap -->
+  <path d="M128 18 C196 18 236 62 232 106 C228 130 190 124 128 124 C66 124 28 130 24 106 C20 62 60 18 128 18 Z" fill="url(#cap)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="84" cy="52" rx="32" ry="14" fill="#FFFFFF" opacity="0.42" transform="rotate(-24 84 52)"/>
+  <path d="M192 44 C200 62 204 86 198 108" fill="none" stroke="#5A2A90" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+  <!-- glowing lime spots -->
+  <ellipse cx="78" cy="86" rx="17" ry="14" fill="url(#spot)" stroke="#2E1A3E" stroke-width="5"/>
+  <ellipse cx="138" cy="52" rx="16" ry="13" fill="url(#spot)" stroke="#2E1A3E" stroke-width="5"/>
+  <ellipse cx="186" cy="82" rx="15" ry="13" fill="url(#spot)" stroke="#2E1A3E" stroke-width="5"/>
+  <ellipse cx="122" cy="100" rx="9" ry="7" fill="url(#spot)" stroke="#2E1A3E" stroke-width="4"/>
+  <ellipse cx="162" cy="106" rx="7" ry="5" fill="url(#spot)" stroke="#2E1A3E" stroke-width="3.5"/>
+  <circle cx="74" cy="82" r="4.5" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="134" cy="48" r="4" fill="#FFFFFF" opacity="0.9"/>
+  <circle cx="182" cy="78" r="4" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- spore droplets flung from the cap edge -->
+  <g fill="url(#glob)" stroke="#2E1A3E" stroke-width="4.5" stroke-linejoin="round">
+    <path d="M22 132 C28 124 36 126 38 116 C44 126 50 128 54 134 C46 138 42 142 38 150 C34 142 28 138 22 132 Z" transform="translate(-8 24) rotate(-18 38 132)"/>
+    <circle cx="30" cy="196" r="6"/>
+    <circle cx="222" cy="150" r="5"/>
+    <circle cx="212" cy="204" r="4"/>
+  </g>
+  <circle cx="28" cy="194" r="2" fill="#FFFFFF" opacity="0.8"/>
+</svg>

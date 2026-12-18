@@ -182,6 +182,7 @@ func _build_defs() -> Dictionary:
 		&"enemy_split": {"dur": 0.36, "layers": [_tone("noise", 0.0, 0.0, 0.24, 0.26, 0.0, 1.8, {"smooth": 0.72}), _tone("sine", 320.0, 80.0, 0.24, 0.24, 0.0, 1.6), _tone("tri", 180.0, 90.0, 0.14, 0.14, 0.16, 1.8)]},
 		&"enemy_burrow": {"dur": 0.38, "layers": [_tone("noise", 0.0, 0.0, 0.3, 0.26, 0.0, 1.6, {"smooth": 0.86}), _tone("sine", 130.0, 55.0, 0.3, 0.26, 0.0, 1.5)]},
 		&"enemy_fly": {"dur": 0.2, "layers": [_tone("noise", 0.0, 0.0, 0.16, 0.08, 0.0, 1.4, {"smooth": 0.7, "vib_hz": 26.0, "vib_amt": 0.5})]},
+		&"enemy_spit": {"dur": 0.2, "layers": [_tone("sine", 560.0, 170.0, 0.12, 0.22, 0.0, 1.8), _tone("noise", 0.0, 0.0, 0.1, 0.16, 0.02, 2.4, {"smooth": 0.55})]},
 		&"flora_die": {"dur": 0.3, "layers": [_tone("tri", 420.0, 150.0, 0.26, 0.24, 0.0, 1.8), _tone("noise", 0.0, 0.0, 0.18, 0.12, 0.02, 2.0, {"smooth": 0.7})]},
 		&"flora_hit": {"dur": 0.14, "layers": [_tone("noise", 0.0, 0.0, 0.07, 0.16, 0.0, 2.6, {"smooth": 0.45}), _tone("tri", 300.0, 200.0, 0.07, 0.12, 0.0, 2.0)]},
 		# --- Wardstone & waves ---

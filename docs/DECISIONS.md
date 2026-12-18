@@ -498,3 +498,62 @@ Accepted, Superseded, Reverted.
   `tools/battle_capture.gd` (`briefing`, `briefing_partial`, `briefing_filled`, `cairn`) and
   `tools/check.ps1` headless boots. Adding a Gloam to waves automatically adds it to the
   briefing preview. The published release zip predates this pass until rebuilt.
+
+## ADR-0023 — Round-5 slice pass: Spitter-class Gloam (Sporecap)
+
+- **Date:** 2026-12-18
+- **Status:** Accepted — implemented in the working tree (ahead of the published v0.3.0-m2 build).
+- **Context:** Second roster-variety entry from the round-4 direction (PLAN §2.6, §10 item 6): the
+  first Gloam whose threat is ranged (Spitter damage class). `SIM_VERSION` stays 3 — the change is
+  additive and deterministic; 1-1, 1-2 and 1-3 baselines and the M1/greybox demos are untouched.
+- **Decision:**
+  1. **New `"spitter"` behaviour in `battle_sim.gd`** (no data-only reuse: the standoff needs a
+     target check). It replaces `walker` movement only while a target is in range: a Spitter must
+     be on the lawn (`pos_x < GRID_COLUMNS * 1000`, i.e. not on the mist road); its target is the
+     **rightmost living non-hazard flora in its own lane at or ahead of it** with
+     `enemy.pos_x - plant.pos_x <= attack_range`. With no target it walks as normal; with a
+     target in range it stops and spits every `attack_interval_ticks`. It never bites and never
+     switches to melee at the wall — without a target it simply keeps walking to the threshold.
+  2. **Hazards are never targeted.** Caltrop Creeper is excluded from target selection (a Spitter
+     won't stop to spit at ground thorns), but it is still a ground enemy in its column, so a
+     Caltrop under its feet keeps dealing damage and chill (which also slows its approach; the
+     chill tick parity means a chilled Spitter can stop 1 unit off the exact standoff distance).
+  3. **Spit resolution is instant in the sim, animated in the view.** `_enemy_spit` applies
+     `enemy.damage` to the plant in the same tick, emits `flora_hit` and the new `enemy_spat`
+     event (`enemy_id, kind, lane, x, flora_id, target_kind, column, target_x, damage, hp`), and
+     on a kill increments `flora_lost_count` and emits `flora_died` with `"reason": "spat"` and
+     `"enemy_id"`. The glob flight is presentation only, like every other projectile/beam in the
+     game. `BattleView` draws the arcing lime glob with droplet trail and splat ring, rears the
+     Sporecap back on the throw, floats "Slimed!" on a spat-down plant, and plays the new
+     `enemy_spit` procedural cue (`Sfx` director + `battle.gd` event map).
+  4. **Sporecap** (`&"sporecap"`): **Tough × Spit × Ground** — 200 HP, speed 3, 16 damage every 60
+     ticks, armor 0, `attack_range` 2200 (2.2 plots). It is the first entry with a non-zero
+     `attack_range`; `EnemyDef` documents `attack_range` as the maximum distance to the target
+     flora's plot centre, `damage_class()` returns `&"spit"`, `threat_badges()` appends
+     `"Spitter"` (badge colour lime `Color(0.74, 1.0, 0.52, 0.96)`), and the default cue is
+     "Stops out of reach and spits — wall up and out-range it with shooters." The 200 HP
+     (rather than a 140 HP Standard body) was chosen from bot tuning: early 140 HP builds were
+     shot down at the board edge by the bot's thistles before they ever reached standoff, so
+     spats were rare; at 200 HP (Tough) a Sporecap lives long enough to spit, while a Bramble
+     Bulwark still soaks 25 globs and a Caltrop thorns it down.
+  5. **Wave placement is paired**: each Sporecap spawns 120–180 ticks after a same-lane
+     Gloamling / Burrower / Bloater in the same wave, so the shield walks ahead and soaks
+     thistles while the Sporecap stops and spits. Totals: **1-4 = 19**, **1-5 = 20**, **1-6 = 20**
+     spawns, all in waves 5–8 (first Sporecaps in wave 5, the 240 s pre-Dusk wave). 1-1…1-3 are
+     unchanged and contain no Sporecap.
+  6. **Presentation:** 17th hand-authored SVG `src/assets/art/enemy_sporecap.svg`, `ENEMY_HEIGHT`
+     110 px; title cast row shows nine Gloam and the main-menu blurb reads "Eight flora. Nine
+     Gloam creatures…"; briefing `EnemyRow` drops to a 64 px tight layout (name 20, chips 3, cue
+     36 at 13 px) when a garden previews 9 kinds so 1-6's nine rows fit, and the Sporecap cue is
+     authored to wrap to 2 lines at that size.
+- **Consequences:** Re-pinned SliceBot baselines (recommended six, all VICTORY): 1-4 tick 25020
+  kills 134 lost 0 `4ee44542c00ce362`; 1-5 tick 26100 kills 147 lost 2 `0f6579f2eb23b0e6` (two
+  flora slimed by Sporecaps — the first time the bot loses flora to a ranged attacker); 1-6 tick
+  26619 kills 146 lost 1 `98a7e57164fafcd3` (lost 1 is the Stag charge). 1-1 `16630b2e6028e452`,
+  1-2 `edc929020c5230fa`, 1-3 `af97749ecc55b32a`, M1 demo `7e8d6adb3b676355` and greybox
+  `5737741cd5b69934` unchanged. Any future enemy with `attack_range > 0` must use the `spitter`
+  behaviour (or a new one); `test_m2_content.gd` asserts no other enemy currently declares
+  `attack_range` or the `spit` damage class. `tools/battle_capture.gd` gains a `sporecap` mode
+  (1-5) and `_fast_forward(..., keep_last_events = true)` so the view plays the spit that
+  stopped the fast-forward. 176 tests / 17,830 assertions; `check.ps1` green. The published
+  release zip predates this pass until rebuilt.

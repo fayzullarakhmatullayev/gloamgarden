@@ -3,7 +3,63 @@
 All notable changes to Gloamgarden are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
-## [Unreleased] — Playtest feedback rounds 2–4 — 2026-12-18
+## [Unreleased] — Playtest feedback rounds 2–5 — 2026-12-18
+
+### Added — round-5 slice pass (2026-12-18): Spitter class, Sporecap
+
+- **New `spitter` behaviour** in `src/core/sim/battle_sim.gd` (`_update_spitter`,
+  `_spitter_target`, `_enemy_spit`) — the first Gloam that attacks flora at range. Additive
+  change: `SIM_VERSION` stays 3, no existing level, definition, RNG draw or hash field changed,
+  and the 1-1 … 1-3 baselines are identical to the round-4 pass. A spitter must be on the lawn
+  (`pos_x < 9000`); it targets the **rightmost live non-hazard flora in its lane at or ahead of
+  it** with `enemy.pos_x - plant.pos_x <= attack_range`; with no target it walks as normal, with
+  a target in range it stops and spits every `attack_interval_ticks`. It **never bites**, never
+  targets ground hazards (a Caltrop Creeper is ignored as a target but still cuts and chills it
+  underfoot), and a plant killed by a glob is recorded in `flora_lost_count` with
+  `flora_died.reason = "spat"` (and `enemy_id`). The spit resolves **instantly** in the sim
+  (`flora_hit`, then the new `enemy_spat` event with `enemy_id, kind, lane, x, flora_id,
+  target_kind, column, target_x, damage, hp`); the glob arc is presentation only.
+- **Sporecap** — the first **Spitter**-class Gloam (`&"sporecap"`, **Tough × Spit × Ground**):
+  200 HP, speed 3, 16 damage every 60 ticks, armor 0, `attack_range = 2200` (2.2 plots). Badges
+  `["Ground", "Spitter"]`; answer cue "Stops out of reach and spits at your front flora — wall
+  up; out-range it with shooters. Caltrops cut it too." Added to waves 5–8 of **1-4** (19
+  spawns), **1-5** (20) and **1-6** (20), each Sporecap spawning 120–180 ticks after a same-lane
+  Gloamling / Burrower / Bloater so a shield walks ahead. 1-1 … 1-3 have no Sporecaps.
+- **`EnemyDef`:** `@export var attack_range: int = 0`; `damage_class()` returns `&"spit"` for
+  `spitter`; `threat_badges()` appends `"Spitter"`; `default_answer_cue()` covers `spitter`.
+- **Presentation:** new cartoon sprite `src/assets/art/enemy_sporecap.svg` (17th SVG,
+  `ENEMY_HEIGHT[&"sporecap"] = 110`); title cast row now shows all 8 flora and **9 Gloam** and
+  its copy reads "Eight flora. Nine Gloam creatures. Six hand-tended gardens — morning meadows to
+  midnight Heartwood." `BattleView` draws the arcing lime spore glob with a droplet trail, glow,
+  outline and splat ring, rears the Sporecap back on the throw, floats "Slimed!" on a spat-down
+  plant, and the `Sfx` director gains the `enemy_spit` cue (47 effects now).
+- **Briefing:** `EnemyRow` gains a lime **Spitter** chip colour and a 64 px tight layout (used
+  when a garden previews 9 kinds) so 1-6's nine rows fit; the Sporecap row shows the Ground +
+  Spitter chips and a 2-line cue.
+- **Capture tool:** new `sporecap` mode in `tools/battle_capture.gd` (defaults to 1-5;
+  `_fast_forward(..., keep_last_events = true)` keeps the final tick's events so the view plays
+  the spit that stopped the fast-forward).
+
+### Changed — round-5 slice pass
+
+- **SliceBot baselines re-pinned** for the three gardens with Sporecaps (all VICTORY, recommended
+  six): 1-4 tick 25020, kills 134, lost 0, hash `4ee44542c00ce362`; 1-5 tick 26100, kills 147,
+  lost 2 (both flora slimed, `lost_reason` spat), hash `0f6579f2eb23b0e6`; 1-6 tick 26619, kills
+  146, lost 1 (Stag stampede), hash `98a7e57164fafcd3`. 1-1 (`16630b2e6028e452`), 1-2
+  (`edc929020c5230fa`), 1-3 (`af97749ecc55b32a`), M1 greybox (`5737741cd5b69934`) and M0 demo
+  (`7e8d6adb3b676355`) unchanged.
+- **Tests:** **176 tests / 17,830 assertions** (was 173 / 17,470). `test_m2_enemies.gd` gains a
+  Sporecap section (standoff at 2200 and target choice, inclusive range boundary, 60-tick glob
+  cadence, wall kill with `"spat"` and retarget to the next flora, no spitting from the mist road
+  and never biting the edge wall, Caltrop ignored as a target while still thorn-damaging and
+  chilling it); `test_m2_content.gd` updated for 9 enemies, Sporecap presence/absence and
+  `enemy_spat` per level, and the new baselines; `test_briefing_loadout.gd` updated for 9 kinds
+  and the Spitter taxonomy; `test_m2_integration.gd` expects `enemy_spit`.
+- Docs updated: `PLAN.md` §2.5–2.6, §6.0, §9, §10 item 7; `DECISIONS.md` ADR-0023;
+  `RULES_SPEC.md` header addendum, §4 phase 9, new §5.11, §10.2, §10.4, §11, §12; `ART_BIBLE.md`
+  §11.1; `CREDITS.md`; `README.md`; `tools/release/HOW TO PLAY.txt`.
+- **Not changed:** `SIM_VERSION` (still 3), `M1Catalog`, the published `v0.3.0-m2` release zip
+  (it predates the round-4 and round-5 passes until rebuilt).
 
 ### Added — round-4 slice pass (2026-12-18): briefing, enemy preview, day → night ladder, Fortified Cairnback
 
@@ -303,10 +359,10 @@ All notable changes to Gloamgarden are documented here. Format follows
 
 ### Known limitations / follow-ups
 
-- **Art is interim.** The 15 SVG sprites are in-house vector illustrations ("storybook flat"), not
+- **Art is interim.** The 17 SVG sprites are in-house vector illustrations ("storybook flat"), not
   the normal-mapped hand-painted target of `ART_BIBLE.md` §9; no style-frame blind test has been
   run. Commissioned art is still the recommended step before Steam.
-- **Audio is procedural** (46 effects + a 16 s loop) — no adaptive score, no recorded ambience;
+- **Audio is procedural** (47 effects + a 16 s loop) — no adaptive score, no recorded ambience;
   the Godot default font is still used (licensed OFL fonts not yet chosen).
 - **M2 gate not yet passed** (`docs/PLAN.md` §6.1): no human/external playtests yet; the battle
   scene has not been fps-benchmarked on the Intel UHD 770 (only the synthetic M0 benchmark exists);
@@ -319,9 +375,9 @@ All notable changes to Gloamgarden are documented here. Format follows
   tests intentionally print engine warnings for invalid spawn/wave specs.
 - `boss` capture mode stops at the first wind-up telegraph; phase-2 frames were verified manually
   in earlier captures but are not a named mode.
-- Git: the repository has a single commit on `main` (`9a00b69`, M0-era) tracking
-  `origin/main`; all M1 and M2 work is **uncommitted** in the working tree, and there is no
-  confirmation that the GitHub Actions workflow has ever run.
+- Git: `main` is pushed on GitHub and CI runs from `.github/workflows/ci.yml`; the round-4 pass
+  was merged through PR #2 (merge commit `f5f1a1f`), and the round-5 pass is on branch
+  `round5-sporecap-spitter` ahead of `main`. The published `v0.3.0-m2` release predates both.
 
 ## [0.2.0-m1] — M1 "First Bloom" (greybox) — 2026-12-18
 

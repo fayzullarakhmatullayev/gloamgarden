@@ -382,6 +382,8 @@ class EnemyRow extends Control:
 				return Color(0.96, 0.74, 0.56, 0.96)
 			"Splitter":
 				return Color(0.88, 0.70, 1.0, 0.96)
+			"Spitter":
+				return Color(0.74, 1.0, 0.52, 0.96)
 			_:
 				return Color(0.70, 0.76, 0.92, 0.94)
 
@@ -396,15 +398,17 @@ class EnemyRow extends Control:
 		draw_style_box(_sb_row, Rect2(Vector2.ZERO, size))
 
 		# Rows shrink into a compact layout when a garden fields many kinds
-		# (eight rows have to share the panel with the header).
+		# (eight or nine rows have to share the panel with the header), and a
+		# tight variant below 68 px (nine kinds) that still fits a two-line cue.
 		# With few kinds the rows stretch tall; keep the text block centred
 		# next to the (already centred) portrait medal.
 		var compact: bool = h < 78.0
+		var tight: bool = h < 68.0
 		var oy: float = 0.0 if compact else clampf((h - 84.0) * 0.5, 0.0, 30.0)
-		var name_y: float = (24.0 if compact else 27.0) + oy
-		var chip_y: float = (7.0 if compact else 11.0) + oy
-		var cue_y: float = (42.0 if compact else 50.0) + oy
-		var cue_size: int = 14 if compact else 15
+		var name_y: float = (20.0 if tight else (24.0 if compact else 27.0)) + oy
+		var chip_y: float = (3.0 if tight else (7.0 if compact else 11.0)) + oy
+		var cue_y: float = (36.0 if tight else (42.0 if compact else 50.0)) + oy
+		var cue_size: int = 13 if tight else (14 if compact else 15)
 
 		# Portrait medal.
 		var medal_size: float = minf(62.0, h - 16.0)
@@ -792,9 +796,10 @@ func _build_content() -> void:
 	enemy_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rcol.add_child(enemy_sub)
 
-	# Eight rows share the panel with the header, so they get a shorter
-	# minimum height (EnemyRow switches to its compact layout below 78 px).
-	var row_height: float = 84.0 if preview.size() <= 7 else 72.0
+	# Eight or nine rows share the panel with the header, so they get a shorter
+	# minimum height (EnemyRow switches to its compact layout below 78 px and
+	# its tight layout below 68 px).
+	var row_height: float = 84.0 if preview.size() <= 7 else (72.0 if preview.size() <= 8 else 64.0)
 	for entry in preview:
 		var row := EnemyRow.new()
 		row.name = "Enemy_%s" % String(entry["kind"])

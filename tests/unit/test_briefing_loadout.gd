@@ -92,9 +92,9 @@ func test_enemy_preview_is_generated_from_wave_data() -> void:
 		&"hearthgarden_1_1": [&"gloamling", &"skitter", &"barkback", &"gloam_moth"],
 		&"hearthgarden_1_2": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater"],
 		&"hearthgarden_1_3": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"rootbound_stag"],
-		&"hearthgarden_1_4": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater"],
-		&"hearthgarden_1_5": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"cairnback"],
-		&"hearthgarden_1_6": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"cairnback", &"rootbound_stag"],
+		&"hearthgarden_1_4": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"sporecap"],
+		&"hearthgarden_1_5": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"sporecap", &"cairnback"],
+		&"hearthgarden_1_6": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"sporecap", &"cairnback", &"rootbound_stag"],
 	}
 	for level_id in M2Catalog.level_ids():
 		var label: String = String(level_id)
@@ -149,6 +149,7 @@ func test_gloam_taxonomy_covers_the_slice_roster() -> void:
 		&"gloam_moth": {"toughness": &"light", "damage": &"", "movement": &"air", "badges": ["Air"]},
 		&"burrower": {"toughness": &"standard", "damage": &"bite", "movement": &"burrow", "badges": ["Ground", "Burrower"]},
 		&"bloater": {"toughness": &"standard", "damage": &"bite", "movement": &"ground", "badges": ["Ground", "Splitter"]},
+		&"sporecap": {"toughness": &"tough", "damage": &"spit", "movement": &"ground", "badges": ["Ground", "Spitter"]},
 		&"cairnback": {"toughness": &"fortified", "damage": &"bite", "movement": &"ground", "badges": ["Ground", "Fortified"]},
 		&"rootbound_stag": {"toughness": &"boss", "damage": &"siege", "movement": &"ground", "badges": ["Boss", "Ground"]},
 	}
@@ -186,6 +187,15 @@ func test_gloam_taxonomy_covers_the_slice_roster() -> void:
 	fort.armor = 7
 	assert_eq(fort.toughness_class(), &"fortified")
 	assert_eq(fort.threat_badges(), ["Ground", "Fortified"] as Array[String])
+	# The Spitter damage class travels with the behaviour, not the HP band.
+	var spitter := EnemyDef.new()
+	spitter.max_hp = 200
+	spitter.behavior = &"spitter"
+	assert_eq(spitter.toughness_class(), &"tough")
+	assert_eq(spitter.damage_class(), &"spit")
+	assert_eq(spitter.movement_type(), &"ground")
+	assert_eq(spitter.threat_badges(), ["Ground", "Spitter"] as Array[String])
+	assert_true(spitter.default_answer_cue().contains("out-range"), "fallback Spitter cue names the answer")
 
 
 func test_time_of_day_ladder_runs_day_to_night() -> void:
