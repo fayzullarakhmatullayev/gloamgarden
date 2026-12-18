@@ -402,3 +402,52 @@ Accepted, Superseded, Reverted.
 - **Consequences:** No deterministic baseline changes. Any future drop-rendering or click code
   should call the `BattleLayout` helpers instead of `world_pos()` directly. The `motes` capture
   mode guards the look; `test_battle_layout` guards the geometry, fall and fade-in.
+
+## ADR-0020 — Public Windows build as a single-file export on GitHub Releases
+
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** People should be able to download and play the slice before Steam, without
+  installing Godot or an installer. The repo is public; the owner asked for a zip on GitHub.
+- **Decision:** Publish the Windows x64 build as a **GitHub Release asset**, never in the git
+  tree. `export_presets.cfg` defines a "Windows Desktop" preset (x86_64, one `Gloamgarden.exe`
+  with the PCK embedded, `tests/*` and `tools/*` excluded, icon and 0.3.0.0 version stamped via
+  `modify_resources`). `tools/package_release.ps1` imports, runs `--export-release`, and zips the
+  exe with `tools/release/HOW TO PLAY.txt`, `CREDITS.txt` and `Godot-License.txt` (Godot 4.8's
+  full `COPYRIGHT.txt` — the engine's MIT license now ships with the build). `build/` and `dist/`
+  stay git-ignored. Release tag = the `config/version` value (`v0.3.0-m2`).
+- **Consequences:** A new public build = bump `config/version`, run the script, create a Release
+  and attach the zip. Godot 4.8 export templates are a local prerequisite (installed under
+  `%APPDATA%\Godot\export_templates\4.8.stable\`), not committed. The exe is unsigned, so
+  SmartScreen shows "More info → Run anyway" until code signing is bought for Steam; a
+  clean-machine run and in-game credits/license screen remain open (the license text ships as a
+  file in the zip for now). In-game behaviour, sim rules and baselines are untouched.
+
+## ADR-0021 — Playtest round 4 direction: loadout slots, enemy preview, time-of-day ladder, roster variety (planned)
+
+- **Date:** 2026-12-18
+- **Status:** Accepted — recorded in `PLAN.md`, **not yet implemented** in the slice.
+- **Context:** Owner direction after playing the slice: the game needs a clearer strategic
+  pre-fight decision, a logical day→night progression, and more variety in flora and Gloam.
+- **Decision (design, recorded in `PLAN.md` §2.6, §2.9, §2.10):**
+  1. **Campaign time-of-day ladder** — daytime levels first, then golden hour, dusk, night, and so
+     on; each biome covers one stretch of the day and its levels step forward through it; a
+     level's place on the ladder sets its starting light and how long its in-battle Dusk cycle
+     is. The slice's six labels currently put Golden Hour (1-3) before Afternoon (1-4) and will
+     be reordered onto the ladder.
+  2. **Pre-battle briefing with 6 empty loadout slots** — before each fight the player fills six
+     slots from a selection of unlocked flora (default: pool ≥ 6, fill all 6, "Recommended"
+     auto-fill for first-timers); the battle card bar becomes those 6 cards on `1`–`6`.
+  3. **Enemy preview on the briefing screen** — every Gloam kind that can appear in that
+     particular garden, generated from the level's wave data, with portraits and threat badges
+     (Ground / Air / Armored / Burrower / Splitter / Boss) and a one-line answer cue.
+  4. **Toughness and damage variety** — Gloam get a toughness class (Light → Standard → Tough →
+     Fortified → Boss), a damage class (Bite / Rending / Siege / Spitter / Disruptor / Tunneller)
+     and a movement type; flora get a damage band (Chip / Standard / Heavy / Siege) and delivery
+     tags; every archetype has ≥ 2 answers in the full roster and each biome adds new class
+     combinations (targets: 20 flora, 15 enemies + 5 bosses).
+- **Consequences:** No code, data or hash changes in this round. The first implementation pass
+  (next slice pass) adds the briefing scene, passes the chosen loadout into the sim's start
+  command so it is hashed, converts the card bar to 6 slots, makes `SliceBot` fill its planned 6
+  cards, re-pins tests/baselines, and reorders the slice's time-of-day labels. The 6-slot cap
+  becomes the base rule for relics/upgrades later (a 7th slot is a possible rare reward).

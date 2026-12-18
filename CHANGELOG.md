@@ -32,6 +32,13 @@ All notable changes to Gloamgarden are documented here. Format follows
   are seen falling from the top, landing beside the Lanternbud and resting in their ground nooks,
   with the hover state in the last frames); `slice_demo.gd` now reports Bloater splits and Heartwood
   casts and plays all six gardens.
+- **Public Windows download (GitHub Releases):** `export_presets.cfg` ("Windows Desktop": x86_64,
+  one `Gloamgarden.exe` with the PCK embedded, `tests/*` and `tools/*` excluded, icon and 0.3.0.0
+  version stamped) and `tools/package_release.ps1`, which imports, runs `--export-release`, and
+  zips the exe with `tools/release/HOW TO PLAY.txt`, `CREDITS.txt` and `Godot-License.txt` (the
+  engine's full `COPYRIGHT.txt`) into `dist/Gloamgarden-v0.3.0-m2-windows-x64.zip` (36.6 MB; exe
+  105.3 MB). Published as GitHub Release **v0.3.0-m2** — unzip, double-click, no installer, no
+  Godot. README gains a "Download and play (no install)" section.
 
 ### Changed
 
@@ -74,6 +81,23 @@ All notable changes to Gloamgarden are documented here. Format follows
   122, lost 0, hash `e0492a1620697f5e`), 1-6 tick 26159 (kills 123, lost 1, hash
   `b8a1b9befaa48a02`). `test_m2_integration.gd` covers seeds 1404/1505/1606 and the full next-level
   chain.
+
+### Planned — owner direction 2026-12-18 (recorded in docs; not yet implemented)
+
+- **Campaign time-of-day ladder:** levels follow a logical continuation — daytime first, then
+  golden hour, dusk, night, and so on (`PLAN.md` §2.9). The slice's current labels put Golden
+  Hour (1-3) before Afternoon (1-4); the next slice pass reorders them.
+- **Pre-battle briefing:** the player starts each fight with **6 empty loadout slots** and fills
+  them from a selection of unlocked flora; the battle card bar becomes those 6 cards (`1`–`6`)
+  (`PLAN.md` §2.10).
+- **Enemy preview:** the pre-battle screen shows the Gloam kinds that can appear in that
+  particular garden, generated from the level's wave data, with threat badges and answer cues
+  (`PLAN.md` §2.10).
+- **Toughness and damage variety:** Gloam toughness classes (Light → Standard → Tough →
+  Fortified → Boss) × damage classes (Bite / Rending / Siege / Spitter / Disruptor / Tunneller);
+  flora damage bands (Chip / Standard / Heavy / Siege) and delivery tags; roster targets 20
+  flora, 15 enemies + 5 bosses, each biome adding new class combinations (`PLAN.md` §2.6).
+- ADR-0021 in `docs/DECISIONS.md`; no code, data or hash changes in this round.
 
 ## [0.3.0-m2] — M2 "Vertical slice" — 2026-12-18
 

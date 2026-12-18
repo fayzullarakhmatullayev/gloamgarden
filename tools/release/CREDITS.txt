@@ -1,0 +1,34 @@
+====================================================================
+  GLOAMGARDEN - CREDITS AND LICENSES
+  Playtest build v0.3.0-m2  (2026-12-18)
+====================================================================
+
+GAME CONTENT
+  Design, programming, art and audio: original work created for the
+  Gloamgarden project.
+
+  - All flora and Gloam creature art is hand-authored vector
+    illustration (SVG) created for this project.
+  - All sound effects (46 effects) and the 16-second music loop are
+    synthesised at runtime by the game's own code
+    (src/audio/sfx_director.gd). No recorded samples, loops, music
+    or third-party audio files are included.
+  - No third-party art, audio, fonts or other assets are bundled.
+    Fonts: the user interface uses the default font embedded in the
+    Godot Engine runtime; its license is covered in
+    Godot-License.txt.
+
+GAME ENGINE
+  Godot Engine 4.8 stable  -  https://godotengine.org
+  Copyright (c) 2014-present Godot Engine contributors.
+  Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur and
+  contributors.
+  Godot Engine is free and open-source software, released under the
+  MIT License.
+
+  The engine's full copyright notices and license texts (including
+  the licenses of its bundled third-party components and fonts) are
+  in the file  Godot-License.txt  next to this file.
+
+SOURCE CODE AND ISSUE TRACKER
+  https://github.com/fayzullarakhmatullayev/gloamgarden

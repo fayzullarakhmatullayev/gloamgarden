@@ -4,7 +4,22 @@
 
 A premium lane-defense game: cultivate luminous flora to hold back the Gloam in a hand-painted, living storybook garden at dusk. Built in **Godot 4.8** with typed **GDScript**, targeting **Windows / Steam** first.
 
-**Status:** **M2 "Vertical slice" playable build complete (2026-12-18, v0.3.0-m2).** The deterministic simulation implements 8 flora, 7 Gloam creatures (including the Rootbound Stag mini-boss), terrain effects, the Golden Hour → Dusk → Deep Night cycle, chill, Heartwood abilities (Dawnlance, Raincall), and 3 Hearthgarden levels. The game has hand-authored SVG character art, a procedural audio director, a responsive HUD, level select, pause/result flow, and local progress saving. All headless checks pass. **The M2 exit gate is not yet passed** — see [Status & what's next](#status--whats-next).
+**Status:** **M2 "Vertical slice" playable build complete (2026-12-18, v0.3.0-m2).** The deterministic simulation implements 8 flora, 7 Gloam creatures (including the Rootbound Stag mini-boss), terrain effects, the Golden Hour → Dusk → Deep Night cycle, chill, Heartwood abilities (Dawnlance, Raincall), and six Hearthgarden gardens (1-1 … 1-6). The game has hand-authored SVG character art, a procedural audio director, a responsive HUD, level select, pause/result flow, and local progress saving. All headless checks pass. **The M2 exit gate is not yet passed** — see [Status & what's next](#status--whats-next).
+
+## Download and play (no install)
+
+Grab the latest Windows build from the **[Releases page](https://github.com/fayzullarakhmatullayev/gloamgarden/releases/latest)**:
+download `Gloamgarden-v0.3.0-m2-windows-x64.zip`, unzip it anywhere and double-click `Gloamgarden.exe`.
+It is one self-contained executable (game data embedded — no installer, no Godot needed) for
+**Windows 10/11 64-bit**. `HOW TO PLAY.txt`, `CREDITS.txt` and the Godot engine's license
+(`Godot-License.txt`) are inside the zip.
+
+- This is an early, **unsigned** playtest build (M2 vertical slice, six gardens). If SmartScreen
+  warns, choose **More info → Run anyway**.
+- To rebuild the zip yourself:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools\package_release.ps1`
+  (needs Godot 4.8 + the 4.8 export templates — the script header has the one-time setup; the
+  export preset is `export_presets.cfg`, the bundled text files are in `tools\release\`).
 
 ## Start here
 
@@ -166,19 +181,20 @@ Full gamepad mapping, remapping UI and a settings screen are **not yet implement
 
 ```text
 project.godot              Godot 4.8 project (Forward+, 2D HDR, 1920x1080, Settings + Sfx autoloads, input map)
+export_presets.cfg         "Windows Desktop" export preset (single x86_64 exe with embedded PCK; tests/ and tools/ excluded)
 icon.svg                   Emblem placeholder
 src/
   core/
     sim/                   Deterministic sim (RULES_SPEC v3): BattleSim, SimRng, SimGrid, flora/enemy/projectile/drop/wardstone, events, hash
     settings/              SettingsStore (validated ConfigFile persistence)
     settings.gd            Settings autoload (load, auto-save, audio bus application)
-  content/                 FloraDef, EnemyDef, M1Catalog (legacy greybox), M2Catalog (8 flora, 7 enemies, 2 abilities, 3 levels)
+  content/                 FloraDef, EnemyDef, M1Catalog (legacy greybox), M2Catalog (8 flora, 7 enemies, 2 abilities, 6 gardens)
   assets/art/              15 hand-authored SVG character sprites (flora_*.svg, enemy_*.svg)
   battle/                  battle.tscn + battle.gd (controller), battle_view.gd, battle_hud.gd, card_button.gd, art_library.gd,
                            placeholder_art.gd, battle_layout.gd, battle_launch.gd
   audio/                   sfx_director.gd (Sfx autoload, procedural PCM synth), audio.gd (null-safe static bridge)
   meta/                    progress_store.gd (cleared / best time per level)
-  ui/                      main_menu.tscn/.gd (title + cast row), level_select.tscn/.gd (3 garden cards)
+  ui/                      main_menu.tscn/.gd (title + cast row), level_select.tscn/.gd (3x2 grid of six garden cards)
   dev/                     benchmark.tscn (render baseline), greybox_bot.gd, slice_bot.gd
   vfx/shaders/             menu_background.gdshader, bench_orb.gdshader
   platform/                (empty placeholder)
@@ -196,15 +212,19 @@ tools/
   slice_demo.gd            Headless SliceBot playthrough of Hearthgarden 1-1 … 1-6 (exit 0 on victory)
   battle_capture.gd        Scripted / fast-forwarded Movie Maker captures of menus and battle moments
   setup_input_map.gd       Regenerates [input] actions in project.godot
-docs/                      PLAN, RULES_SPEC (v3), ART_BIBLE (v0.2), DECISIONS (ADR-0001…0017), CREDITS
-.github/workflows/ci.yml   Headless CI on Windows (one M0-era commit is pushed; M1/M2 work is uncommitted; CI run unconfirmed)
+  package_release.ps1      Exports the Windows preset and zips the playable build into dist\ (see "Download and play")
+  release/                 Text files bundled in the download: HOW TO PLAY.txt, CREDITS.txt, Godot-License.txt
+docs/                      PLAN, RULES_SPEC (v3), ART_BIBLE (v0.2), DECISIONS (ADR-0001…0019), CREDITS
+.github/workflows/ci.yml   Headless CI on Windows (import, 165 tests, sim demo/bench, greybox + slice bots)
 ```
 
 ## Status & what's next
 
-**Done in M2 (technical build):** the full slice loop — title → garden select → 3 levels → victory
-result with best time and Next Garden — on the v3 deterministic sim, with illustrated sprites,
-procedural audio, HUD, pause, progress saving, slice bot proofs, and 162 passing tests.
+**Done in M2 (technical build):** the full slice loop — title → garden select → six gardens →
+victory result with best time and Next Garden — on the v3 deterministic sim, with illustrated
+sprites, procedural audio, HUD, pause, progress saving, slice bot proofs, and 165 passing tests.
+A playable Windows x64 build is exported and published as a GitHub Release zip (see
+[Download and play](#download-and-play-no-install)).
 
 **Not done yet / open:**
 - **The M2 gate (`PLAN.md` §6.1) is open:** no human or external playtests yet (fun, first-time
@@ -213,10 +233,15 @@ procedural audio, HUD, pause, progress saving, slice bot proofs, and 162 passing
 - **Final art and audio:** the current sprites are in-house vector art and the audio is
   procedurally synthesised; licensed fonts, commissioned art and a composed adaptive score are
   still the recommended investment (see `PLAN.md` §9 item 1).
-- **Shipping plumbing:** settings screen, display settings application, rebind UI, full gamepad
-  mapping, Steam stub, exported builds.
-- Git: `main` has one pushed M0-era commit (`9a00b69`); all M1/M2 changes are uncommitted in the
-  working tree and the CI workflow has not been confirmed to run.
+- **Shipping plumbing:** the Windows export is unsigned and needs a run on a machine that has
+  never had Godot installed; still missing are the settings screen, display settings application
+  (windowed/fullscreen), rebind UI, full gamepad mapping, a macOS/Linux export, and the Steam stub.
+- Git: `main` is pushed on GitHub and CI runs from `.github/workflows/ci.yml`.
+- **Planned next slice pass (owner direction, 2026-12-18 — docs only, not yet built):** a
+  pre-battle briefing screen where the player fills **6 empty loadout slots** from the unlocked
+  roster and sees the **enemies that can appear in that garden**; campaign levels ordered along a
+  logical **day → dusk → night** ladder; a wider flora/Gloam roster across toughness and damage
+  classes. Details: `docs/PLAN.md` §2.6, §2.9–2.10 and ADR-0021.
 
 ## Roadmap in one line
 

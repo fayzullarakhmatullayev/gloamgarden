@@ -60,7 +60,7 @@
 
 ### 2.3 The minute-to-minute loop
 
-1. **Read** the wave preview and terrain before planting.
+1. **Brief** on the pre-battle screen: fill the 6 loadout slots from the roster and read the possible enemies for this garden (§2.10), then study the terrain.
 2. **Collect** Lumen and **plant** flora to shape each lane.
 3. **Adapt** when the wave twist arrives (flyers, burrowers, armored Barkbacks, a boss).
 4. **Trigger** Heartwood abilities and the shovel at the decisive moment.
@@ -69,7 +69,9 @@
 
 ### 2.4 Flora (launch target: 20 · vertical slice: 8)
 
-All names and numbers are provisional and live in data files, not code.
+All names and numbers are provisional and live in data files, not code. The player takes **6 of
+them into each battle** — chosen before the fight from the unlocked roster (§2.10). Every flora has
+a damage band and a delivery type from the taxonomy in §2.6.
 
 | Flora (slice) | Cost | Role |
 |---|---|---|
@@ -96,9 +98,49 @@ Full roster adds: multi-lane artillery, air-only defense, a Lumen-based shield, 
 | **Bloater** | Splits into two Gloamlings shortly after death unless chilled or finished quickly |
 | **The Rootbound Stag** (mini-boss) | Lane-charging boss with two phases; telegraphed charge, summons Skitters, weak point exposed after impact |
 
-Full roster adds: shield-bearers, healers, ranged spitters, enemies that extinguish Lumen, terrain corruptors, and one multi-phase boss per biome.
+Full roster adds: shield-bearers, healers, ranged spitters, enemies that extinguish Lumen, terrain corruptors, and one multi-phase boss per biome. Every Gloam is built from a **toughness class × damage class × movement type** (§2.6) — the slice already spans Light to Boss and Bite to Siege.
 
-### 2.6 Heartwood abilities (launch 3 · slice 2)
+### 2.6 Toughness and damage variety (flora and Gloam)
+
+A lane defense lives on matchups the player can read at a glance. Every Gloam gets a **toughness
+class** (how hard it is to remove), a **damage class** (how hard it hits walls and flora) and a
+**movement type** (ground / air / burrow). Every flora gets a **damage band** and a **delivery
+type**. The roster is planned so each biome introduces new combinations of these, and every Gloam
+archetype has at least two answers in the full roster (one cheap common answer, one power answer).
+
+**Gloam toughness classes (target roster: 15 enemies + 5 bosses):**
+
+| Toughness class | HP band | Armor | Slice examples |
+|---|---|---|---|
+| **Light (swarm)** | 40–80 | 0 | Gloam Moth (50 HP, air), Skitter (60 HP, fast) |
+| **Standard** | 100–160 | 0–2 | Gloamling (100), Bloater (130), Burrower (140) |
+| **Tough** | 180–300 | 3–5 | Barkback (220 HP, armor 5) |
+| **Fortified** | 320–450 | 6–9, or damage caps / shields | planned shield-bearers and spore-armoured packs (biomes 2–4) |
+| **Boss** | 800+ | armor + weak points + phases | Rootbound Stag (900 HP, armor 8, ×1.5 stagger weak point) |
+
+**Gloam damage classes (how a Gloam threatens your defence):** **Bite** — steady low melee damage
+(slice: 6–14 per hit); **Rending** — bonus damage to flora, destroys walls quickly; **Siege** —
+huge burst against one blocker (slice: the Stag's 500-damage charge); **Spitter** — ranged, attacks
+flora from a distance (full game); **Disruptor** — extinguishes Lumen, corrupts terrain or buffs
+allies (full game); **Tunneller** — bypasses the first blocker (Burrower). A Gloam is described by
+all three axes, e.g. "Tough Rending ground" (Barkback) or "Light Bite air" (Gloam Moth).
+
+**Flora damage bands and delivery (target roster: 20 flora):**
+
+| Damage band | Per hit | Slice examples | Delivery types |
+|---|---|---|---|
+| **Chip** | 8–25, fast | Thistle Slinger (20), Twinbell (18), Caltrop Creeper (8 per 0.5 s + chill) | lane shot, alternating shot, ground hazard |
+| **Standard** | 30–60 | Cinderbloom (45 splash, ignores armor) | lobbed splash; control pulses (Frostfern) |
+| **Heavy** | 100–160 | Heartroot (120 beam), Dawnlance (150) | charging piercing beam, lane strike |
+| **Siege** (full game) | 300+ or %-based | — | slow artillery, anti-boss specialist |
+
+**Delivery tags** carry the intuition cues: ground-only vs **anti-air** (golden wing mark),
+single-target vs multi-lane / splash, direct vs armor-ignoring, damage vs control (chill, slow).
+Launch target: every toughness class has a Chip answer, a Standard/Heavy answer and an
+armor-ignoring answer; each biome adds 2–3 flora and 1–2 Gloam with a class combination not seen
+before, then remixes the earlier ones with fresh terrain and time of day.
+
+### 2.7 Heartwood abilities (launch 3 · slice 2)
 
 Long-cooldown, high-impact buttons next to the card bar.
 
@@ -106,7 +148,7 @@ Long-cooldown, high-impact buttons next to the card bar.
 - **Raincall** — heals flora and chills all enemies for a few seconds.
 - **Rootbind** (full game) — snares every enemy in three lanes and pulls flyers to the ground.
 
-### 2.7 Terrain and the Dusk cycle
+### 2.8 Terrain and the Dusk cycle
 
 - **Terrain:** **Loam** (default), **Stone** (cannot plant; projectiles ricochet? keep simple: no planting, blocks burrowers), **Pond** (aquatic flora only; ground enemies slowed, flyers unaffected), **Shade** (Lumen production halved; Gloam enemies regenerate), **High Ground** (+1 range and +15% projectile speed for ranged flora).
 - **Dusk cycle:** Every level moves through **Golden Hour → Dusk → Deep Night**.
@@ -115,17 +157,30 @@ Long-cooldown, high-impact buttons next to the card bar.
   - Gloam enemies gain a modest speed boost at Deep Night — the final wave is always at night.
   - Visually: the sky grades from amber to violet, fireflies wake, greenhouse lamps flicker on, and bloom intensity rises. Mechanics and mood move together.
 
-### 2.8 Level structure and modes
+### 2.9 Level structure and modes
 
 - **Campaign — 5 biomes × 8 levels = 40 levels.** Each biome has a visual identity, 2–3 new flora, 2–3 new enemies, a terrain/weather twist, and a boss finale:
 
-  | # | Biome (provisional) | Look & weather | Twist |
-  |---|---|---|---|
-  | 1 | **Hearthgarden** | Golden hour, warm brick, drifting pollen | Teaches core loop, Lumen, terrain basics |
-  | 2 | **Glasshouse Terraces** | Glass roofs, reflections, wind, hanging lanterns | High ground, Twinbell lanes, flyers |
-  | 3 | **Tidewater Beds** | Rain, puddles, koi ponds, mist | Ponds, aquatic flora, Burrowers |
-  | 4 | **Hollow Orchard** | Fog, dark canopies, glowing mushrooms | Heavy Shade, spore weather, armored packs |
-  | 5 | **Crown of Roots** | Deep night, aurora, bioluminescent roots | Everything combined; final boss |
+  | # | Biome (provisional) | Time of day (campaign arc) | Look & weather | Twist |
+  |---|---|---|---|---|
+  | 1 | **Hearthgarden** | Morning → High Noon → Afternoon (daylight) | Warm brick, bright sky, drifting pollen | Teaches core loop, Lumen, terrain basics |
+  | 2 | **Glasshouse Terraces** | Afternoon → Golden Hour | Glass roofs, reflections, wind, hanging lanterns | High ground, Twinbell lanes, flyers |
+  | 3 | **Tidewater Beds** | Golden Hour → Dusk (long shadows, rain) | Rain, puddles, koi ponds, mist | Ponds, aquatic flora, Burrowers |
+  | 4 | **Hollow Orchard** | Evening → Night | Fog, dark canopies, glowing mushrooms | Heavy Shade, spore weather, armored packs |
+  | 5 | **Crown of Roots** | Midnight → Deep Night | Aurora, bioluminescent roots | Everything combined; final boss |
+
+- **Logical time-of-day continuation (owner direction, 2026-12-18):** the campaign plays in order —
+  **daytime levels first, then dusk, then night, and so on** — never a random mix of light. Each
+  biome covers one stretch of the day and its 8 levels step forward through it; the next biome
+  picks up where the light left off, so the whole campaign runs Morning → High Noon → Afternoon →
+  Golden Hour → Dusk → Evening → Night → Midnight → Deep Night in one direction. A level's place
+  on the ladder also sets its starting light and the length of its in-battle Dusk cycle (§2.8):
+  a daylight level spends most of its time in bright day (Dusk arrives late), a dusk level starts
+  at Golden Hour and reaches Deep Night for the finale, a night level is dark almost from the
+  first wave (Lanternbud and night-blooming flora carry it).
+  *Slice note:* the six gardens currently run Morning, High Noon, Golden Hour, Afternoon, Evening,
+  Midnight — 1-3 (Golden Hour) sits before 1-4 (Afternoon), out of order. The next slice pass
+  reorders them onto the ladder; the labels are provisional until then.
 
 - **Nightfall (endless):** escalating waves; after every third wave pick 1 of 3 relics. Local best + global leaderboard by waves survived.
 - **Daily Bloom:** one seeded challenge per day (fixed biome, loadout, modifiers). Global leaderboard. This is our deterministic-sim showcase.
@@ -133,11 +188,47 @@ Long-cooldown, high-impact buttons next to the card bar.
 - **Onboarding:** Levels 1–1 through 1–3 teach by doing with one-line contextual prompts. No modal tutorial wall.
 - **Difficulty & assist:** Relaxed / Standard / Thornmode, plus independent assists (slower enemy speed, +20% Lumen, no-fail practice). Only one cosmetic achievement is tied to Thornmode; no content is locked behind difficulty.
 
-### 2.9 Win, lose, retry
+### 2.10 Pre-battle briefing: the 6-slot loadout and enemy preview
+
+**Owner direction (2026-12-18):** before a fight the player builds their own deck and sees what
+they are about to face. The briefing screen sits between garden select and the battle.
+
+- **6 empty slots, filled from a selection.** The battle bar holds **6 card slots**. On the
+  briefing screen the player starts with **6 empty slots** and picks flora from the selection
+  below (the unlocked roster, or the garden's allowed pool on teaching levels) to fill them:
+  click a flora in the selection to place it in the next empty slot; click a filled slot to
+  take it out again. Each slot shows the flora's art, cost and role tag (economy, wall, lane
+  shooter, splash, control, anti-air, heavy) and the golden wing mark if it can hit flyers.
+  - **Rules (default):** the selection always offers at least 6 flora; the player fills all 6
+    slots to start (a "Recommended" auto-fill button helps first-timers). On 1-1 the selection
+    is exactly 6 so the first loadout is a simple confirm; from the moment the pool exceeds 6
+    (8 in the slice, 20 at launch) the player has to choose what to leave at home — bring
+    anti-air, or more walls? A garden's pool can hold back flora not yet unlocked and can
+    pre-highlight a teaching pick (e.g. Lanternbud on 1-1).
+  - **In battle** the card bar shows the 6 chosen cards on hotkeys `1`–`6` (instead of the
+    fixed 5/7/8-card bars of the current slice). Relics (later) may grant a 7th slot as a rare
+    reward; the base size stays 6.
+- **Enemy preview — which Gloam can appear in this particular garden.** The briefing lists
+  every Gloam kind that can appear in this level, built from the level's wave data (not a
+  hand-maintained list): portrait, name, and threat badges — Ground / Air (with the golden wing
+  mark) / Armored / Burrower / Splitter / Boss — plus a one-line answer cue ("Armored — lobbed
+  or armor-ignoring flora"; "Air — wing-marked flora"). This is the information the 6-slot
+  loadout is built against: if a Gloam Moth is listed, Twinbell or Heartroot earn a slot; if
+  Burrowers are listed, Stone or a second wall line matters.
+- **Deterministic and testable:** the chosen 6-card loadout becomes part of the battle's start
+  command / level setup and is covered by the state hash; `SliceBot` fills its planned 6 cards on
+  the briefing step, so every level baseline stays reproducible.
+- **Slice status (2026-12-18):** **not yet built** — the public slice currently hands each garden
+  a fixed 5/7/8-card bar and has no pre-battle screen. Implementing it (briefing screen, 6-slot
+  loadout passed to the sim, enemy preview from wave data, 6-slot card bar, re-baselined tests
+  and bot plans, plus the time-of-day reorder and §2.6 roster variety) is the first item of the
+  next slice pass.
+
+### 2.11 Win, lose, retry
 
 - **Win:** survive the final wave.
 - **Lose:** a lane is breached after its Wardstone is spent.
-- **Retry:** instant (no reload), with the wave preview and loadout editable before restarting. Loss screen shows the exact wave and what breached, so failure teaches.
+- **Retry:** instant (no reload), with the enemy preview and loadout editable before restarting. Loss screen shows the exact wave and what breached, so failure teaches.
 
 ---
 
@@ -290,8 +381,12 @@ Enforcement: in-game perf overlay (F3 in dev builds), a scripted benchmark battl
 
 ### 5.1 In scope for 1.0
 
-- 40 campaign levels across 5 biomes, 5 bosses, 3 difficulties + assists
-- 20 flora, 15 enemies, 3 Heartwood abilities, 12 relics
+- 40 campaign levels across 5 biomes, 5 bosses, 3 difficulties + assists, ordered along a logical
+  **day → golden hour → dusk → night** time-of-day ladder (§2.9)
+- **Pre-battle briefing** before every fight: a **6-slot loadout** chosen from the unlocked roster
+  and an **enemy preview** of the Gloam kinds that can appear in that level (§2.10)
+- 20 flora, 15 enemies, 3 Heartwood abilities, 12 relics — spread across toughness and damage
+  classes so every biome adds new hardness/damage combinations (§2.6)
 - Nightfall endless + Daily Bloom with leaderboards
 - Greenhouse hub with sap progression and visible garden growth
 - Full game feel pass: lighting, weather, particles, adaptive music, bespoke UI
@@ -319,8 +414,8 @@ Multiplayer/co-op/PvP · mobile · console ports · mod SDK · 3D · voice actin
 |---|---|---|---|
 | **M0 — Pre-production** | 1–2 | Godot project + repo hygiene + CI; rules spec; deterministic sim skeleton; input map; settings skeleton; placeholder style frame; ART_BIBLE draft; perf baseline scene; CREDITS log | Project boots with zero errors; greybox benchmark holds 60 fps on UHD 770; rules spec approved |
 | **M1 — Core prototype ("First Bloom")** | 3–5 | 5×9 grid, Lumen, 4 flora, 3 enemies, Wardstone, wave runner, win/lose, minimal HUD, instant retry, all placeholder art; unit + replay tests | Greybox is genuinely fun: 5 internal testers finish a 5-minute level unaided and ask for another |
-| **M2 — Vertical slice ("Act I")** | 6–11 | **Target-quality** biome 1 + 3 levels; 8 flora, 6 enemies + Rootbound Stag; 2 Heartwood abilities; terrain + Dusk cycle; full VFX/lighting/audio pass; menus, settings, pause, save, rebind, gamepad; Steam stub; ~20 external playtesters | See §6.1 gate checklist — this is the go/no-go for the whole project |
-| **M3 — Production** | 12–25 | Biomes 2–5 and levels to 40; full roster (20 flora, 15 enemies, 5 bosses, 12 relics); hub + Sap progression; Nightfall + Daily Bloom; localization plumbing; achievements + Steam integration behind the service; **Steam page live early in this phase** with wishlist campaign; demo build in parallel | Content complete and content-frozen; all levels playable start to finish; Steam page ≥ 8 weeks old |
+| **M2 — Vertical slice ("Act I")** | 6–11 | **Target-quality** biome 1 + 3 levels; 8 flora, 6 enemies + Rootbound Stag; 2 Heartwood abilities; terrain + Dusk cycle; full VFX/lighting/audio pass; menus, settings, pause, save, rebind, gamepad; Steam stub; ~20 external playtesters. **Next slice pass (owner direction 2026-12-18):** pre-battle briefing with a 6-slot loadout chosen from the roster + enemy preview for the level; the six gardens reordered onto the day → night ladder; wider flora/Gloam toughness–damage variety (§2.6, §2.9–2.10) | See §6.1 gate checklist — this is the go/no-go for the whole project |
+| **M3 — Production** | 12–25 | Biomes 2–5 and levels to 40 along the day → dusk → night time-of-day ladder; full roster (20 flora, 15 enemies, 5 bosses, 12 relics) built from the toughness/damage classes; the 6-slot loadout + enemy preview on every level; hub + Sap progression; Nightfall + Daily Bloom; localization plumbing; achievements + Steam integration behind the service; **Steam page live early in this phase** with wishlist campaign; demo build in parallel | Content complete and content-frozen; all levels playable start to finish; Steam page ≥ 8 weeks old |
 | **M4 — Beta & polish** | 26–31 | Balance via bots + playtests; bug triage; perf tuning and device testing; Steam Deck verification pass; accessibility audit; soak tests; demo finalized for Next Fest; trailer + screenshots captured | Zero blocker/critical bugs; 60 fps target met on min spec; 3 consecutive clean soak runs; 20+ external testers on the demo |
 | **M5 — Launch** | 32–34 | Release candidate, store assets final, price + regional pricing, launch discount, press/creator outreach, day-one hotfix rota | 1.0 live on Steam; store and build checks passed on a clean account |
 | **Post-launch** | 35+ | Hotfixes, balance patches, quality-of-life, a free content update (1 biome or new mode + relics), seasonal sales, evaluate console/macOS | Review score and refund rate monitored; community feedback triaged |
@@ -338,6 +433,8 @@ Multiplayer/co-op/PvP · mobile · console ports · mod SDK · 3D · voice actin
 - **2026-12-18 — Playtest feedback round 2: intuition, cartoon art, lighter colours, six gardens.** (a) **Flyer clarity:** a golden wing mark now appears on the cards of the only two flora that can hit flying Gloam (Twinbell, Heartroot; `FloraDef.hits_flyers()`), on every Gloam Moth in the battle view, and as a pulsing gold frame on air-capable cards while a flyer is alive; the first time a flyer appears, a one-shot "Winged Gloam!" hint names Twinbell and Heartroot (Dawnlance also hits flyers). New `flyer` capture mode in `tools/battle_capture.gd` verifies the cue. (b) **Cartoon art pass:** all 15 SVGs redrawn (bright storybook characters, thick plum outlines `#2E1A3E`, big glossy eyes, rosy cheeks, saturated gradients); menu cast row and cards reviewed via captures. (c) **Lighter palette + time of day:** `BattleView.THEMES` with six themes — `meadow_morning` (Morning), `terrace_noon` (High Noon), `grove_golden` (Golden Hour), `pond_afternoon` (Afternoon), `orchard_evening` (Evening), `heartwood_night` (Midnight); lightened Dusk/Deep Night overlays (13% / 30%); slate-teal HUD panels and lighter unaffordable-card dim. (d) **Six gardens:** added 1-4 Lilypond Crossing (seed 1404), 1-5 Ember Orchard (1505), 1-6 Heartwood Midnight (1606) to `M2Catalog`, each 8 waves with terrain rows, both abilities, `theme` + `time_label`, an accent colour (`M2Catalog.LEVEL_ACCENTS`) and a terrain-aware bot plan in `slice_bot.gd`. `slice_demo.gd` now wins 1-4 at tick 25020 (`f99cec4e80e39cae`, 6:57), 1-5 at 25101 (`e0492a1620697f5e`, 6:58), 1-6 at 26159 (`b8a1b9befaa48a02`, 7:16); 1-1..1-3 baselines unchanged. Level select is now a 3×2 grid of compact cards with time-of-day chips; main-menu copy updated to six gardens. **162 tests / 15,937 assertions pass** (new: flyer-capability rules, themes/time labels/accents, 1-4..1-6 winnability baselines, next-garden chain).
   **Still open after round 2:** recorded/commissioned character art and adaptive music (the slice remains in-house hand-authored SVG + procedural synthesis), fonts, and the same M2 gate items above.
 - **2026-12-18 — Playtest feedback round 3: Lumen stars readable, sky stars fall from the top, Lanternbud stars fade in.** Lumen drops were redrawn as chunky five-point golden stars with thick plum ink outlines, cream faces, white cores, halos and orbiting sparkles (19 px radius, 21.5 px hovered) and moved into a draw pass above every plant, enemy and the Dusk/Deep Night wash. **Sky stars** fall from the top of the playfield (`BattleLayout.DROP_FALL_TICKS` = 32 ticks, ease-in, light trail, growing shadow, landing burst). **Lanternbud stars** fade/pop in beside the plant at their nook (`BattleLayout.DROP_APPEAR_TICKS` = 18 ticks, grow-in + sparkle ring) — they don't fall from the sky (`SimLumenDrop.source` records `"sky"` / `"lanternbud"`, spawn metadata, not hashed). Every star rests in the open ground nook at the lower-right of its plot (`BattleLayout.DROP_REST_OFFSET`) instead of on the cell centre — so a Lanternbud's own star sits beside it on the lawn rather than blending into its golden bulb, and sky stars never rest on top of a plant. Click/hover detection and the `+25 Lumen` float follow the star's drawn position (`BattleLayout.drop_pos`). New `motes` capture mode; `test_battle_layout` pins the nook, the sky fall and the fade-in (165 tests / 16,543 assertions). Sim rules and all hashes unchanged.
+- **2026-12-18 — Public Windows build published on GitHub Releases (v0.3.0-m2).** `export_presets.cfg` ("Windows Desktop": x86_64, one `Gloamgarden.exe` with the PCK embedded, `tests/*` and `tools/*` excluded) and `tools/package_release.ps1` (headless import → `--export-release` → zip with `tools/release/HOW TO PLAY.txt`, `CREDITS.txt` and `Godot-License.txt`, the engine's full `COPYRIGHT.txt`). Output: `Gloamgarden.exe` 105.3 MB with the Gloamgarden icon and version 0.3.0.0 stamped; `dist/Gloamgarden-v0.3.0-m2-windows-x64.zip` 36.6 MB attached to GitHub Release `v0.3.0-m2`. Verified: the zip extracts to an empty folder, the exe boots headlessly and renders the main menu (Movie Maker, Intel UHD 770); the only exit message is the known ObjectDB-leak notice. The exe is unsigned (SmartScreen "More info → Run anyway"); a clean-machine "never had Godot" run is still pending. No game code, sim rules or baselines changed (165 tests / 16,543 assertions).
+- **2026-12-18 — Playtest round 4 direction recorded in the plan (not yet implemented).** Owner direction: (a) the campaign follows a logical time-of-day continuation — daytime levels first, then golden hour, dusk, night and so on (§2.9; the biome table now has a Time-of-day column; the slice's current labels — 1-3 Golden Hour before 1-4 Afternoon — are out of order and will be reordered); (b) before each fight the player starts with **6 empty loadout slots** and fills them from a selection of unlocked flora (§2.10); (c) the pre-battle screen shows the **possible enemies for that particular level**, generated from the level's wave data, with threat badges; (d) the roster needs wide variety of flora and Gloam with different toughness ("hardness") and damage classes — taxonomy added in §2.6 (Gloam toughness Light → Boss; damage classes Bite / Rending / Siege / Spitter / Disruptor / Tunneller; flora damage bands Chip / Standard / Heavy / Siege and delivery tags), target 20 flora / 15 enemies + 5 bosses; each biome introduces new class combinations. No code or data changed in this round; implementing (a)–(c) plus the first new roster entries is the first item of the next slice pass.
 
 ### 6.1 Vertical-slice gate (M2 exit criteria)
 
@@ -428,6 +525,13 @@ judged by humans with the build in hand.
 - 5 × 9 lanes, Lumen economy, terrain + Dusk cycle, Wardstones, Heartwood abilities.
 - 2D HDR lighting, shaders, particles, adaptive music as core visual identity.
 - Premium one-off pricing; no microtransactions.
+- **Pre-battle briefing** before each fight: the player fills **6 empty loadout slots** from a
+  selection of unlocked flora, and the screen shows the **possible enemies for that specific
+  level** (owner direction, 2026-12-18; §2.10 — planned, not yet built).
+- **Logical level progression by time of day** — daytime levels first, then golden hour, dusk,
+  night and so on in one direction (owner direction, 2026-12-18; §2.9 — planned, not yet built).
+- **Roster variety across toughness and damage classes** for both flora and Gloam (owner
+  direction, 2026-12-18; §2.6 — taxonomy recorded, full roster is M3 work).
 
 ### Open — your call (sensible defaults in bold)
 
@@ -468,7 +572,8 @@ Produce the approved style frame, build biome 1 levels, full juice/VFX/audio pas
 2. ~~Biome 1 content: 8 flora, 6 enemies + Rootbound Stag, 2 abilities, 3 levels with terrain and Dusk timings.~~ Done — `src/content/m2_catalog.gd`, `src/dev/slice_bot.gd`, `tools/slice_demo.gd`.
 3. ~~Illustrated art pass + VFX + audio.~~ Done in-house — 15 SVG sprites in `src/assets/art/` + `art_library.gd`, M2 effects in `battle_view.gd`, `src/audio/sfx_director.gd` + `audio.gd`.
 4. ~~Menus, level select, responsive HUD, progress save, pause/result flow.~~ Done — `src/ui/main_menu.*`, `src/ui/level_select.*`, `src/battle/battle_hud.gd`, `src/battle/card_button.gd`, `src/meta/progress_store.gd`, `src/battle/battle_launch.gd`.
-5. **Not done yet:** settings screen / display settings application; rebinding UI; full gamepad mapping and glyphs; Steam stub (`SteamService`); exported build; real-hardware fps capture of the battle scene; style-frame blind test; ~20-person external playtest; commissioned final art/audio; "zero warnings" log pass (the headless battle boot still prints one engine ObjectDB-leak notice on exit).
+5. **Not done yet:** settings screen / display settings application; rebinding UI; full gamepad mapping and glyphs; Steam stub (`SteamService`); real-hardware fps capture of the battle scene; style-frame blind test; ~20-person external playtest; commissioned final art/audio; "zero warnings" log pass (the headless battle boot still prints one engine ObjectDB-leak notice on exit). **Exported build: done 2026-12-18** — unsigned Windows x64 zip on GitHub Releases (`v0.3.0-m2`, via `tools/package_release.ps1`); still to verify on a machine that has never had Godot installed and to sign for Steam.
+6. **Next slice pass (owner direction 2026-12-18, planned — §2.6, §2.9–2.10):** pre-battle briefing screen with the 6-slot loadout chosen from the unlocked roster and the enemy preview generated from the garden's wave data (loadout passed into and hashed by the sim; card bar becomes 6 slots on `1`–`6`; SliceBot fills its planned 6; tests and baselines re-pinned); reorder the six gardens' time of day onto the day → dusk → night ladder; begin widening the roster across toughness and damage classes (new flora/Gloam combos per the §2.6 taxonomy, starting with the Fortified class and a Spitter/Disruptor).
 
 ---
 
