@@ -380,3 +380,25 @@ Accepted, Superseded, Reverted.
   language for "hits flyers" and must be kept for any future air-capable flora. Recorded art, an
   adaptive score, custom fonts and settings/gamepad remain future work; everything stays
   uncommitted on `main`.
+
+## ADR-0019 — Lumen stars: visual-only fall and ground nook (playtest round 3)
+
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** Playtest feedback: Lumen stars were still hard to see, especially a Lanternbud's own
+  star sitting on top of its golden bulb, and stars should drop from the top rather than appear on
+  top of plants.
+- **Decision:** Keep the simulation rules untouched (drop positions, RNG, TTL, all hashes
+  unchanged) and fix it purely in presentation: `BattleLayout.drop_rest_pos()` places every star's
+  resting spot at the lower-right ground nook of its plot (`DROP_REST_OFFSET`), never at the
+  plant's centre. `SimLumenDrop` gains `source` and `source_flora_id` (spawn metadata, not hashed)
+  so the view can tell the two origins apart: **sky stars** fall from the top of the playfield
+  (`BattleLayout.drop_visual_pos()` / `drop_fall_progress()`, `DROP_FALL_TICKS` = 32 ticks, trail,
+  shadow, landing burst); **Lanternbud stars** do not fall — they fade/pop in at their nook
+  (`DROP_APPEAR_TICKS` = 18 ticks, grow-in with a sparkle ring). The view draws stars in a top pass
+  after the Dusk/Deep Night tint and rain, as chunky outlined golden stars
+  (`PlaceholderArt.draw_lumen_mote()`); click/hover detection in `battle.gd` uses
+  `BattleLayout.drop_pos()` so input follows what is drawn.
+- **Consequences:** No deterministic baseline changes. Any future drop-rendering or click code
+  should call the `BattleLayout` helpers instead of `world_pos()` directly. The `motes` capture
+  mode guards the look; `test_battle_layout` guards the geometry, fall and fade-in.

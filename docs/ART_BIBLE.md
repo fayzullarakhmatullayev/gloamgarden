@@ -300,6 +300,21 @@ target. All of it is in-house and project-owned (`CREDITS.md`).
   new number is staggered 30 px sideways / 20 px up from the previous one so simultaneous hits do
   not stack into an unreadable pile. This keeps damage and reward numbers legible on top of bright
   flower sprites (the issue reported after the first M2 playtest).
+- **Lumen stars are chunky, outlined, and fall from the top** (playtest round 3): each Lumen drop
+  is a five-point golden star with a thick plum ink outline, cream-lit face, white core and glint,
+  soft halo, orbiting mini-sparkles and a dark backing disc — 19 px nominal radius (21.5 px while
+  hovered) via `PlaceholderArt.draw_lumen_mote()`. Stars are drawn in their own pass *after* the
+  Dusk/Deep Night tint, rain and screen flash, so they stay bright at night and above every plant
+  and enemy. **Sky stars** fall from the top of the playfield (`BattleLayout.DROP_FALL_TICKS` = 32
+  ticks ≈ 0.53 s, gravity ease-in, light trail with sparks, growing ground shadow, small landing
+  burst ring). **Lanternbud stars** (`drop.source == "lanternbud"`) do not fall from the sky: they
+  fade/pop in beside the plant at their nook (`BattleLayout.DROP_APPEAR_TICKS` = 18 ticks ≈ 0.30 s:
+  scale 0.30 → 1.0 with a small overshoot, alpha 0 → 1, a soft expanding sparkle ring, no trail,
+  shadow or landing burst). Every star comes to rest in the open ground nook at the lower-right of
+  its plot (`BattleLayout.DROP_REST_OFFSET`), never on top of a plant's head — a Lanternbud's own
+  golden star sits on the lawn beside it instead of blending into its bulb. Hover and click
+  detection follow the star's current drawn position (`BattleLayout.drop_pos`). The TTL ring is a
+  6.5 px dark backing arc with a 4.5 px gold progress arc at radius 31 px (34 px hovered).
 
 ### 11.3 UI
 

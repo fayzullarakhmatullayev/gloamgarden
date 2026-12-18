@@ -343,28 +343,50 @@ static func draw_enemy(ci: CanvasItem, kind: StringName, center: Vector2, r: flo
 			ci.draw_circle(foot_r, r * 0.13, body)
 
 
-## Draws a Lumen mote (golden orb with star rays and pulsing glow).
+const STAR_INK: Color = Color(0.16, 0.08, 0.22, 1.0)      # deep plum outline, kin to the sprite ink
+const STAR_GOLD: Color = Color(1.0, 0.78, 0.24, 1.0)
+const STAR_CREAM: Color = Color(1.0, 0.94, 0.62, 1.0)
+
+
+static func star_points(center: Vector2, outer: float, inner: float, points: int = 5, rotation: float = -PI * 0.5) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in points * 2:
+		var angle: float = rotation + PI * float(i) / float(points)
+		var radius: float = outer if i % 2 == 0 else inner
+		pts.append(center + Vector2(cos(angle), sin(angle)) * radius)
+	return pts
+
+
+## Draws a Lumen star: a chunky golden five-point star with a thick plum ink
+## outline, cream-lit face and white glint, so it stays readable over any
+## background — including Lanternbud's own golden bulb — and under the Dusk tint.
 static func draw_lumen_mote(ci: CanvasItem, center: Vector2, r: float, time: float, highlighted: bool = false, alpha: float = 1.0) -> void:
-	if alpha <= 0.0:
+	if alpha <= 0.0 or r <= 0.0:
 		return
-	var pulse: float = 0.86 + 0.14 * sin(time * 3.4 + center.x * 0.02)
-	var glow_radius: float = r * (2.0 if highlighted else 1.7) * pulse
-	draw_glow(ci, center, glow_radius, LUMEN_GOLD, alpha)
-	# Four-point star rays.
-	var ray_len: float = r * (1.42 if highlighted else 1.25) * pulse
-	var ray_w: float = r * 0.20
-	var ray_color: Color = Color(1.0, 0.92, 0.66, alpha * 0.85)
-	ci.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(0.0, -ray_len), center + Vector2(ray_w, 0.0),
-		center + Vector2(0.0, ray_len), center + Vector2(-ray_w, 0.0),
-	]), ray_color)
-	ci.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(-ray_len, 0.0), center + Vector2(0.0, ray_w),
-		center + Vector2(ray_len, 0.0), center + Vector2(0.0, -ray_w),
-	]), ray_color)
-	ci.draw_circle(center, r * 0.78, with_alpha(LUMEN_GOLD, alpha))
-	ci.draw_circle(center + Vector2(-r * 0.18, -r * 0.18), r * 0.42, Color(1.0, 0.93, 0.68, alpha))
-	ci.draw_circle(center + Vector2(-r * 0.26, -r * 0.26), r * 0.16, Color(1.0, 0.99, 0.92, alpha))
+	var pulse: float = 0.88 + 0.12 * sin(time * 3.4 + center.x * 0.02)
+	var wobble: float = sin(time * 1.8 + center.y * 0.03) * 0.10
+	# Soft warm halo (a touch stronger so the star glows over light lawns).
+	draw_glow(ci, center, r * (2.7 if highlighted else 2.3) * pulse, LUMEN_GOLD, alpha * 1.4)
+	# Dark backing disc: separates the bright star from bright lawns.
+	ci.draw_circle(center, r * (1.36 if highlighted else 1.26), Color(STAR_INK.r, STAR_INK.g, STAR_INK.b, 0.26 * alpha))
+	# Twinkling mini-sparkles orbiting the star.
+	for i in 3:
+		var sa: float = time * 1.3 + float(i) * TAU / 3.0 + center.x * 0.01
+		var sr: float = r * (1.72 + 0.16 * sin(time * 4.0 + float(i) * 2.0))
+		var sp: Vector2 = center + Vector2(cos(sa), sin(sa)) * sr
+		var s_alpha: float = maxf(0.0, 0.55 + 0.45 * sin(time * 5.0 + float(i) * 1.9)) * alpha
+		ci.draw_colored_polygon(star_points(sp, r * 0.36, r * 0.11, 4, 0.0), Color(1.0, 0.98, 0.84, s_alpha))
+	# Thick plum ink outline (a larger dark star behind the bright one).
+	var rot: float = -PI * 0.5 + wobble
+	var outer: float = r * (1.30 if highlighted else 1.20) * pulse
+	var inner: float = outer * 0.56
+	ci.draw_colored_polygon(star_points(center, outer * 1.27, inner * 1.27, 5, rot), with_alpha(STAR_INK, alpha))
+	# Filled golden star, then a cream-lit star nudged toward the light.
+	ci.draw_colored_polygon(star_points(center, outer, inner, 5, rot), with_alpha(STAR_GOLD, alpha))
+	ci.draw_colored_polygon(star_points(center + Vector2(-r * 0.09, -r * 0.11), outer * 0.66, inner * 0.66, 5, rot), with_alpha(STAR_CREAM, alpha))
+	# Hot white core + specular glint.
+	ci.draw_circle(center + Vector2(-r * 0.03, -r * 0.04), r * 0.30, Color(1.0, 0.99, 0.92, alpha))
+	ci.draw_circle(center + Vector2(-r * 0.15, -r * 0.19), r * 0.13, Color(1.0, 1.0, 1.0, alpha))
 
 
 ## Direct projectiles (flying right). `kind` selects the look.

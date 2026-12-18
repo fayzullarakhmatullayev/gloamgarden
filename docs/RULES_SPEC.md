@@ -533,7 +533,10 @@ Lumen is the in-battle planting currency (`lumen`). Sources: sky drops and Lante
   `interval * 2` at Deep Night (the phase at the moment the slot is processed). Skipped spawns
   consume **no** RNG and emit no event.
 - **Identifiers and TTL:** every drop (sky or producer) gets the next drop id (starting at 1),
-  `spawn_tick = current_tick`, `expires_tick = current_tick + lumen_ttl_ticks`. Emission is
+  `spawn_tick = current_tick`, `expires_tick = current_tick + lumen_ttl_ticks`. The drop also
+  records `source` (`"sky"` or `"lanternbud"`) and `source_flora_id` as spawn-time metadata (not
+  part of the state hash) so presentation can show sky stars falling from the top while Lanternbud
+  stars fade in beside the plant. Emission is
   `lumen_spawned {drop_id, lane, x, value, expires_tick, source, source_flora_id}`.
 - **Expiry (phase 6, after the sky-spawn step):** every drop (sky and producer alike, even when
   `lumen_enabled` is false) with `current_tick >= expires_tick` is removed with `lumen_expired

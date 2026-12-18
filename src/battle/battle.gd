@@ -301,7 +301,9 @@ func _nearest_drop_at(point: Vector2) -> int:
 	var best_id: int = -1
 	var best_dist_sq: float = BattleLayout.DROP_CLICK_RADIUS * BattleLayout.DROP_CLICK_RADIUS
 	for drop in sim.lumen_drops:
-		var center: Vector2 = BattleLayout.world_pos(drop.pos_x, drop.lane) + Vector2(0.0, -12.0)
+		# Click the star where it is drawn: sky stars fall from the top, Lanternbud
+		# stars fade in at their ground nook; both rest in the nook.
+		var center: Vector2 = BattleLayout.drop_pos(drop, sim.current_tick)
 		var dist_sq: float = center.distance_squared_to(point)
 		if dist_sq <= best_dist_sq:
 			best_dist_sq = dist_sq

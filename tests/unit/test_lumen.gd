@@ -37,6 +37,8 @@ func test_drop_spawns_on_schedule_with_documented_rng_order() -> void:
 	assert_eq(drop.value, 25)
 	assert_eq(drop.spawn_tick, 10)
 	assert_eq(drop.expires_tick, 40)
+	assert_eq(drop.source, &"sky", "sky drops are tagged so they fall from the top")
+	assert_eq(drop.source_flora_id, 0)
 
 	# RNG order is part of the rules: lane first, then column.
 	var reference := SimRng.new(123, 0)

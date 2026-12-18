@@ -869,6 +869,8 @@ func _spawn_lumen_drop(lane: int, pos_x: int, value: int, ttl: int, source: Stri
 	drop.value = value
 	drop.spawn_tick = current_tick
 	drop.expires_tick = current_tick + ttl
+	drop.source = source
+	drop.source_flora_id = source_flora_id
 	lumen_drops.append(drop)
 	_emit(EVENT_LUMEN_SPAWNED, {
 		"drop_id": drop.id,

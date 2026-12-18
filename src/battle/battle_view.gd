@@ -421,18 +421,18 @@ func on_sim_event(event: SimEvent) -> void:
 			var pos: Vector2 = Vector2(BattleLayout.ORIGIN.x - 10.0, BattleLayout.lane_center_y(lane))
 			_spawn_particles(pos, COLOR_DANGER, 16, 80.0, 240.0, 0.7, 260.0, 6.0, 1, TAU, -PI * 0.5)
 		BattleSim.EVENT_LUMEN_SPAWNED:
-			var pos: Vector2 = BattleLayout.world_pos(int(data["x"]), int(data["lane"])) + Vector2(0.0, -10.0)
-			_add_ring(pos, COLOR_GOLD, 8.0, 40.0, 3.0, 0.4)
-			_spawn_particles(pos, COLOR_GOLD, 4, 20.0, 70.0, 0.45, -30.0, 3.0, 0, TAU, -PI * 0.5)
+			# The star falls from the top of the playfield and lands in its ground
+			# nook; the landing burst is drawn in _draw_lumen_drops from the tick clock.
+			pass
 		BattleSim.EVENT_LUMEN_COLLECTED:
-			var pos: Vector2 = BattleLayout.world_pos(int(data["x"]), int(data["lane"])) + Vector2(0.0, -10.0)
+			var pos: Vector2 = BattleLayout.drop_rest_pos(int(data["lane"]), int(data["x"]))
 			_lumen_pulse = 1.0
-			_add_float(pos + Vector2(0.0, -16.0), "+%d Lumen" % int(data["value"]), COLOR_GOLD, 28, 1.05, 58.0)
-			_add_ring(pos, COLOR_GOLD, 12.0, 70.0, 4.0, 0.42)
-			_spawn_particles(pos, COLOR_GOLD, 10, 60.0, 190.0, 0.55, -70.0, 4.5, 1, TAU, -PI * 0.5)
+			_add_float(pos + Vector2(0.0, -22.0), "+%d Lumen" % int(data["value"]), COLOR_GOLD, 28, 1.05, 58.0)
+			_add_ring(pos, COLOR_GOLD, 14.0, 76.0, 4.0, 0.42)
+			_spawn_particles(pos, COLOR_GOLD, 12, 60.0, 190.0, 0.55, -70.0, 4.5, 1, TAU, -PI * 0.5)
 		BattleSim.EVENT_LUMEN_EXPIRED:
-			var pos: Vector2 = BattleLayout.world_pos(int(data["x"]), int(data["lane"])) + Vector2(0.0, -10.0)
-			_add_float(pos, "Faded", Color(0.66, 0.68, 0.80), 20, 0.7, 26.0)
+			var pos: Vector2 = BattleLayout.drop_rest_pos(int(data["lane"]), int(data["x"]))
+			_add_float(pos + Vector2(0.0, -14.0), "Faded", Color(0.66, 0.68, 0.80), 20, 0.7, 26.0)
 			_spawn_particles(pos, Color(0.50, 0.52, 0.66), 5, 15.0, 50.0, 0.5, -20.0, 3.5, 0, TAU, -PI * 0.5)
 		BattleSim.EVENT_PROJECTILE_FIRED:
 			if bool(data.get("is_lobbed", false)):
@@ -726,7 +726,6 @@ func _draw() -> void:
 	_draw_ghost_pre(sim)
 	_draw_boss_warnings(sim)
 	_draw_flora(sim)
-	_draw_lumen_drops(sim)
 	_draw_enemies(sim)
 	_draw_projectiles(sim)
 	_draw_sweeps()
@@ -738,6 +737,10 @@ func _draw() -> void:
 	_draw_dusk_overlay(view_size)
 	_draw_rain(view_size)
 	_draw_screen_flash(view_size)
+	# Lumen stars draw above every plant, enemy and tint: while one is still
+	# falling it must never be hidden behind a plant, and at rest it sits in its
+	# ground nook — and the Dusk/Deep Night wash never dims it.
+	_draw_lumen_drops(sim)
 	_draw_banner()
 	_draw_floats()
 
@@ -1015,21 +1018,80 @@ func _draw_tool_marker(sim: BattleSim) -> void:
 
 
 func _draw_lumen_drops(sim: BattleSim) -> void:
+	# Called after the view-space overlays (with the transform reset), so the
+	# world offset is set here and reset to identity on the way out.
+	draw_set_transform(_world_offset, 0.0, Vector2.ONE)
 	for drop in sim.lumen_drops:
-		var bob: float = sin(anim_time * 2.2 + float(drop.id) * 1.1) * 3.5
-		var pos: Vector2 = BattleLayout.world_pos(drop.pos_x, drop.lane) + Vector2(0.0, -12.0 + bob)
+		var from_sky: bool = BattleLayout.drop_falls_from_top(drop)
+		var rest: Vector2 = BattleLayout.drop_rest_pos(drop.lane, drop.pos_x)
+		var intro_t: float = BattleLayout.drop_fall_progress(drop.spawn_tick, sim.current_tick, from_sky)
+		var pos: Vector2 = BattleLayout.drop_visual_pos(drop.lane, drop.pos_x, drop.spawn_tick, sim.current_tick, from_sky)
+		var landed_ticks: int = sim.current_tick - (drop.spawn_tick + BattleLayout.DROP_FALL_TICKS)
 		var ttl: int = maxi(drop.expires_tick - drop.spawn_tick, 1)
 		var fraction: float = clampf(float(drop.expires_tick - sim.current_tick) / float(ttl), 0.0, 1.0)
 		var alpha: float = 1.0
 		if fraction < 0.25:
 			alpha = 0.55 + 0.45 * absf(sin(anim_time * 9.0))
 		var hovered: bool = controller.hovered_drop_id == drop.id and not controller.paused and not sim.is_finished()
-		var radius: float = 15.5 if hovered else 13.0
-		PlaceholderArt.draw_lumen_mote(self, pos, radius, anim_time, hovered, alpha)
-		draw_arc(pos, 27.0, -PI * 0.5, -PI * 0.5 + TAU * fraction, 36, Color(1.0, 0.85, 0.50, 0.62 * alpha), 3.0, true)
+
+		if not from_sky and intro_t < 1.0:
+			# Lanternbud star: it buds out beside the plant and fades in at its nook —
+			# no fall from the top and no shadow, just a soft grow-in with a sparkle ring.
+			var ease_out: float = 1.0 - pow(1.0 - intro_t, 3.0)
+			var appear_alpha: float = ease_out * alpha
+			var pop: float = 0.30 + 0.70 * ease_out + 0.12 * sin(intro_t * PI)
+			draw_arc(rest, 14.0 + 22.0 * ease_out, 0.0, TAU, 28, Color(1.0, 0.94, 0.62, (1.0 - intro_t) * 0.85), 3.0, true)
+			for i in 6:
+				var ang: float = TAU * float(i) / 6.0 + 0.4
+				var dist: float = 12.0 + 24.0 * ease_out
+				draw_circle(rest + Vector2(cos(ang), sin(ang) * 0.7) * dist, 3.4 * (1.0 - intro_t), Color(1.0, 0.96, 0.74, (1.0 - intro_t) * 0.95 * alpha))
+			draw_set_transform(rest + Vector2(0.0, -8.0 * (1.0 - ease_out)) + _world_offset, 0.0, Vector2(pop, pop))
+			PlaceholderArt.draw_lumen_mote(self, Vector2.ZERO, 19.0, anim_time, hovered, appear_alpha)
+			draw_set_transform(_world_offset, 0.0, Vector2.ONE)
+			continue
+
+		# Ground shadow grows and darkens as a sky star falls toward its nook.
+		if from_sky and intro_t > 0.15:
+			var shadow_t: float = clampf((intro_t - 0.15) / 0.85, 0.0, 1.0)
+			draw_colored_polygon(PlaceholderArt.ellipse_points(rest + Vector2(0.0, 24.0), 11.0 + 12.0 * shadow_t, 3.5 + 3.5 * shadow_t, 16), Color(0.10, 0.05, 0.16, 0.32 * shadow_t * alpha))
+
+		if from_sky and intro_t < 1.0:
+			# Sky star still falling from the top: a tapered light trail streaming above it.
+			var trail_len: float = 34.0 + 58.0 * intro_t
+			var tail: Vector2 = pos - Vector2(0.0, trail_len)
+			draw_line(tail, pos, Color(1.0, 0.86, 0.46, 0.28 * alpha), 10.0, true)
+			draw_line(pos.lerp(tail, 0.35), pos, Color(1.0, 0.95, 0.72, 0.55 * alpha), 5.0, true)
+			for i in 3:
+				var k: float = float(i + 1) / 3.0
+				var spark: Vector2 = pos.lerp(tail, k) + Vector2(sin(anim_time * 11.0 + float(i) * 2.4 + float(drop.id)) * 7.0, 0.0)
+				draw_circle(spark, 3.2 - 1.6 * k, Color(1.0, 0.94, 0.64, (0.85 - 0.55 * k) * alpha))
+			PlaceholderArt.draw_lumen_mote(self, pos, 20.5, anim_time, hovered, alpha)
+			continue
+
+		# At rest: sky stars settle with a bounce and a landing burst ring; Lanternbud
+		# stars are already fully grown-in and just bob gently.
+		var settle: float = 1.0 if not from_sky else clampf(float(landed_ticks) / 12.0, 0.0, 1.0)
+		var squash_y: float = 1.0 - (0.22 * sin(settle * PI) if from_sky else 0.0)
+		var bob: float = sin(anim_time * 2.2 + float(drop.id) * 1.1) * 3.0 * settle
+		var draw_pos: Vector2 = rest + Vector2(0.0, bob)
+		if from_sky and landed_ticks >= 0 and landed_ticks < 14:
+			var land_t: float = float(landed_ticks) / 14.0
+			draw_arc(rest + Vector2(0.0, 6.0), 20.0 + 22.0 * land_t, 0.0, TAU, 28, Color(1.0, 0.92, 0.62, (1.0 - land_t) * 0.85), 3.5 * (1.0 - land_t * 0.5), true)
+			for i in 6:
+				var ang: float = TAU * float(i) / 6.0 + 0.4
+				var dist: float = 18.0 + 26.0 * land_t
+				draw_circle(rest + Vector2(cos(ang), sin(ang) * 0.6) * dist, 3.0 * (1.0 - land_t), Color(1.0, 0.96, 0.74, (1.0 - land_t) * alpha))
+		# Squash is a tiny vertical scale on the star body.
+		draw_set_transform(draw_pos + _world_offset, 0.0, Vector2(1.0 + (1.0 - squash_y) * 0.5, squash_y))
+		PlaceholderArt.draw_lumen_mote(self, Vector2.ZERO, 21.5 if hovered else 19.0, anim_time, hovered, alpha)
+		draw_set_transform(_world_offset, 0.0, Vector2.ONE)
+		# TTL ring: dark backing arc + bright gold arc, large enough to read at a glance.
+		var ring_r: float = 34.0 if hovered else 31.0
+		draw_arc(draw_pos, ring_r, 0.0, TAU, 40, Color(0.14, 0.08, 0.22, 0.45 * alpha), 6.5, true)
+		draw_arc(draw_pos, ring_r, -PI * 0.5, -PI * 0.5 + TAU * fraction, 40, Color(1.0, 0.88, 0.46, 0.95 * alpha), 4.5, true)
 		if hovered:
-			draw_arc(pos, 34.0 + sin(anim_time * 5.0) * 1.5, 0.0, TAU, 40, Color(1.0, 0.93, 0.68, 0.88), 2.5, true)
-			draw_colored_polygon(PlaceholderArt.ellipse_points(pos + Vector2(0.0, 44.0), 20.0, 6.0, 14), Color(1.0, 0.82, 0.48, 0.30))
+			draw_arc(draw_pos, 43.0 + sin(anim_time * 5.0) * 1.5, 0.0, TAU, 44, Color(1.0, 0.97, 0.78, 0.95), 3.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_flora(sim: BattleSim) -> void:

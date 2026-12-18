@@ -27,7 +27,7 @@ new terminals also have the `godot` / `godot_console` aliases).
 # Play: title screen -> "Enter Hearthgarden" -> choose a garden -> battle
 godot --path .
 
-# Run every headless check (import, 162 tests, sim demo, sim bench, greybox bot, slice bot, battle boot)
+# Run every headless check (import, 165 tests, sim demo, sim bench, greybox bot, slice bot, battle boot)
 powershell -ExecutionPolicy Bypass -File tools\check.ps1
 
 # Individual checks
@@ -61,8 +61,10 @@ You are the Lamplighter of Hearthgarden. Gloam creatures march left along five l
 garden; your flora hold them back. Survive every wave to win. If a lane's Wardstone is already
 spent and a creature reaches the garden steps, the battle is lost.
 
-1. **Gather Lumen.** Golden motes drift down from the sky and pop out of Lanternbuds. Click a mote
-   before its ring runs out (10 s) — motes take click priority over planting.
+1. **Gather Lumen.** Golden stars fall from the top of the garden and land on the open ground at
+   the lower-right corner of their plot, beside any plant (never on top of it). A Lanternbud's own
+   star doesn't fall — it fades in right beside the plant. Click a star before its ring runs out
+   (10 s) — stars take click priority over planting.
 2. **Plant flora on the 5×9 plots.** Pick a card (`1`–`8` or click it), then click a highlighted
    plot. Each card has a Lumen cost and recharges after planting (one copy of each card per battle).
 3. **Use the terrain.** Stone and pond cannot be planted; ponds slow ground Gloam; shade halves
@@ -136,14 +138,14 @@ Beating a garden marks it **Held** and records your best time; the result screen
 | Check | Result |
 |---|---|
 | Headless import | Exit 0, no errors |
-| Unit tests | **162/162 passed**, 15,937 assertions, 0 failed |
+| Unit tests | **165/165 passed**, 16,543 assertions, 0 failed |
 | Sim tick benchmark (80 enemies, 5,000 ticks) | avg 199.3 µs, p99 **262 µs** vs 1,000 µs budget — PASS (run-to-run range roughly 200–210 avg / 260–295 p99) |
 | Sim demo (M0 75 s scripted battle, run twice) | Deterministic: hash `7e8d6adb3b676355` (changed from M0 with v3 rules; lane 1 breached at tick 4224) |
 | Greybox bot playthrough (`greybox_demo.gd`, M1 level, seed 424242) | **VICTORY** at tick 8075 (134.6 s); 4/4 waves; 28/28 felled; 0 Wardstones; hash `5737741cd5b69934` |
 | Slice bot playthrough (`slice_demo.gd`, after the pacing rebalance) | 1-1 **VICTORY** tick 21128 (5:52), hash `a0e8374de2de67d7` · 1-2 **VICTORY** tick 22335 (6:12), hash `a0fa2ca9ee9f7153` · 1-3 **VICTORY** tick 25647 (7:07), hash `d89314be95bded82` · 1-4 **VICTORY** tick 25020 (6:57), hash `f99cec4e80e39cae` · 1-5 **VICTORY** tick 25101 (6:58), hash `e0492a1620697f5e` · 1-6 **VICTORY** tick 26159 (7:16), hash `b8a1b9befaa48a02` |
 | Battle scene headless boot (`--quit-after 150`) | Exit 0, no script errors (one engine ObjectDB-leak notice at exit) |
 | Main menu / level select headless boot | Exit 0, no script errors |
-| Visual smoke captures (Movie Maker, 1280×720, scripted) | Main menu (cartoon cast line), level select (3×2 grid of six gardens with time-of-day chips), 1-1/1-4/1-5/1-6 (six themes: meadow morning, terrace noon, grove golden hour, lilypond afternoon, orchard evening, heartwood midnight), first Gloam Moth (`flyer` mode: Winged Gloam hint, pulsing gold Twinbell card, wing badge + hover ring on the Moth), pause, Dawnlance targeting/firing, Dusk, Deep Night, Stag telegraph/charge, stagger weak point, victory overlay — inspected and rendering correctly. Floating numbers render top-most on dark ink pills (`-150` Dawnlance and `-20` hit captures inspected) |
+| Visual smoke captures (Movie Maker, 1280×720, scripted) | Main menu (cartoon cast line), level select (3×2 grid of six gardens with time-of-day chips), 1-1/1-4/1-5/1-6 (six themes: meadow morning, terrace noon, grove golden hour, lilypond afternoon, orchard evening, heartwood midnight), first Gloam Moth (`flyer` mode: Winged Gloam hint, pulsing gold Twinbell card, wing badge + hover ring on the Moth), Lumen stars (`motes` mode: outlined golden sky stars falling from the top of the playfield, the Lanternbud's own star fading/growing in beside the plant, all resting in the lower-right ground nook with hover state), pause, Dawnlance targeting/firing, Dusk, Deep Night, Stag telegraph/charge, stagger weak point, victory overlay — inspected and rendering correctly. Floating numbers render top-most on dark ink pills (`-150` Dawnlance and `-20` hit captures inspected) |
 
 ## Controls (current input map)
 

@@ -3,7 +3,7 @@
 All notable changes to Gloamgarden are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
-## [Unreleased] — Playtest feedback round 2 — 2026-12-18
+## [Unreleased] — Playtest feedback rounds 2–3 — 2026-12-18
 
 ### Added
 
@@ -27,9 +27,11 @@ All notable changes to Gloamgarden are documented here. Format follows
   `orchard_evening` (Evening), `heartwood_night` (Midnight). Levels carry `theme` and `time_label`
   keys; the battle backdrop, tile styles, clouds, sun/moon, road, mist and terrain details all
   follow the theme. Level-select cards show a time-of-day chip.
-- **New capture mode `flyer`** in `tools/battle_capture.gd` (fast-forwards 1-2 to the first Gloam
-  Moth on screen); `slice_demo.gd` now reports Bloater splits and Heartwood casts and plays all six
-  gardens.
+- **New capture modes** in `tools/battle_capture.gd`: `flyer` (fast-forwards 1-2 to the first Gloam
+  Moth on screen) and `motes` (plants one Lanternbud on 1-1 with nothing collected, so Lumen stars
+  are seen falling from the top, landing beside the Lanternbud and resting in their ground nooks,
+  with the hover state in the last frames); `slice_demo.gd` now reports Bloater splits and Heartwood
+  casts and plays all six gardens.
 
 ### Changed
 
@@ -47,10 +49,25 @@ All notable changes to Gloamgarden are documented here. Format follows
 - **Level select** is now a centred 3 × 2 grid of six compact cards (index badge, time-of-day chip,
   title, blurb, flora/Gloam medallions, terrain chips, status/best-time footer); copy updated to
   six gardens. Main menu copy: "HEARTHGARDEN · ACT I · SIX GARDENS".
+- **Lumen stars (playtest round 3, "still not clearly visible on top of Lanternbud"):** Lumen drops
+  are now chunky five-point golden stars with a thick plum ink outline, cream-lit face, white core,
+  halo and orbiting sparkles (19 px radius, 21.5 px hovered), drawn in a pass above every plant,
+  enemy and the Dusk/Deep Night tint so the night wash never dims them. **Sky stars** fall from the
+  top of the playfield (32 ticks ≈ 0.53 s, gravity ease-in, light trail, growing shadow, landing
+  burst ring); **Lanternbud stars** don't fall — they fade/pop in beside the plant at their nook
+  (`DROP_APPEAR_TICKS` = 18 ticks ≈ 0.30 s, grow-in with a soft sparkle ring). `SimLumenDrop` now
+  records `source` and `source_flora_id` (spawn metadata, not hashed) so the view can tell them
+  apart. Every star rests in the open ground nook at the lower-right of its plot
+  (`BattleLayout.DROP_REST_OFFSET`) — beside the plant, never on top of it, so a Lanternbud's own
+  golden star no longer blends into its bulb. Hover/click detection follow the star's current drawn
+  position (`BattleLayout.drop_pos`); the `+25 Lumen` float and collect burst start at the nook.
+  Simulation rules and all deterministic hashes are unchanged.
 
 ### Tests
 
-- 162 tests / **15,937 assertions** (was 14,635). `test_m2_content.gd` pins six levels, six unique
+- 165 tests / **16,543 assertions** (was 14,635; +3 `test_battle_layout` tests pin the star's ground
+  nook inside every plot, the sky fall from the top, and the Lanternbud fade-in at the nook;
+  `test_lumen` / `test_flora_production` pin the drop's `source` tag). `test_m2_content.gd` pins six levels, six unique
   themes (each present in `BattleView.THEMES`), time labels, accents, the 1-6 Stag final wave,
   flyer capability (`hits_flyers()` true only for Twinbell and Heartroot), and new SliceBot
   baselines: 1-4 tick 25020 (kills 115, lost 0, hash `f99cec4e80e39cae`), 1-5 tick 25101 (kills

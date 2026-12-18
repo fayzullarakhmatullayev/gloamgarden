@@ -68,3 +68,75 @@ func test_wardstones_sit_left_of_the_first_column() -> void:
 		assert_eq(stone.y, BattleLayout.lane_center_y(lane))
 		assert_true(stone.x < BattleLayout.ORIGIN.x, "wardstone is left of the grid")
 		assert_eq(BattleLayout.cell_at(stone), Vector2i(-1, -1), "wardstone is not on a plantable cell")
+
+
+func test_lumen_star_rests_in_its_ground_nook_not_on_the_plant() -> void:
+	# Every Lumen star (sky or Lanternbud) rests in the lower-right ground nook of
+	# its plot: inside the plot, down and to the right of the plant's centre — never
+	# on top of a plant's head, so it stays visible over any flora.
+	for lane in SimConstants.GRID_LANES:
+		for column in SimConstants.GRID_COLUMNS:
+			var pos_x: int = SimConstants.column_center_x(column)
+			var center: Vector2 = BattleLayout.cell_center(lane, column)
+			var rest: Vector2 = BattleLayout.drop_rest_pos(lane, pos_x)
+			assert_eq(rest, center + BattleLayout.DROP_REST_OFFSET, "rest is the nook offset (%d,%d)" % [lane, column])
+			var rect: Rect2 = BattleLayout.cell_rect(lane, column)
+			assert_true(rect.has_point(rest), "nook stays inside plot (%d,%d)" % [lane, column])
+			assert_true(rest.x >= center.x + BattleLayout.TILE_W * 0.28, "nook is right of the plant's body (%d,%d)" % [lane, column])
+			assert_true(rest.y >= center.y + BattleLayout.TILE_H * 0.22, "nook is below the plant's head (%d,%d)" % [lane, column])
+			# The star's body (outline included, ~1.27 x 1.20 x 19 px) must not
+			# reach into the neighbouring plot on the right or below.
+			assert_true(rest.x + 29.0 <= rect.end.x + 4.0, "star stays in its own plot (%d,%d)" % [lane, column])
+			assert_true(rest.y + 29.0 <= rect.end.y + 4.0, "star stays in its own lane (%d,%d)" % [lane, column])
+
+
+func test_lumen_star_falls_from_the_top_of_the_playfield() -> void:
+	assert_true(BattleLayout.DROP_FALL_TICKS > 0, "the drop has a visible fall")
+	for lane in SimConstants.GRID_LANES:
+		for column in SimConstants.GRID_COLUMNS:
+			var pos_x: int = SimConstants.column_center_x(column)
+			var rest: Vector2 = BattleLayout.drop_rest_pos(lane, pos_x)
+			var spawn_tick: int = 400
+			var at_spawn: Vector2 = BattleLayout.drop_visual_pos(lane, pos_x, spawn_tick, spawn_tick)
+			assert_eq(at_spawn.x, rest.x, "falls straight down (%d,%d)" % [lane, column])
+			assert_eq(at_spawn.y, BattleLayout.ORIGIN.y - 34.0, "starts at the top of the playfield (%d,%d)" % [lane, column])
+			assert_true(at_spawn.y < rest.y, "starts above its resting nook (%d,%d)" % [lane, column])
+			assert_true(at_spawn.y < BattleLayout.lane_center_y(lane), "starts above the lane (%d,%d)" % [lane, column])
+			var mid: Vector2 = BattleLayout.drop_visual_pos(lane, pos_x, spawn_tick, spawn_tick + BattleLayout.DROP_FALL_TICKS / 2)
+			assert_true(mid.y > at_spawn.y and mid.y < rest.y, "mid-fall is strictly between top and nook (%d,%d)" % [lane, column])
+			var landed: Vector2 = BattleLayout.drop_visual_pos(lane, pos_x, spawn_tick, spawn_tick + BattleLayout.DROP_FALL_TICKS)
+			assert_eq(landed, rest, "lands in its nook exactly at the end of the fall (%d,%d)" % [lane, column])
+			assert_eq(BattleLayout.drop_visual_pos(lane, pos_x, spawn_tick, spawn_tick + BattleLayout.DROP_FALL_TICKS + 80), rest, "stays put after landing")
+	assert_eq(BattleLayout.drop_fall_progress(10, 0), 0.0, "progress clamps to 0 before spawn")
+	assert_eq(BattleLayout.drop_fall_progress(10, 10 + BattleLayout.DROP_FALL_TICKS), 1.0, "progress reaches 1 at landing")
+	assert_eq(BattleLayout.drop_fall_progress(10, 10 + BattleLayout.DROP_FALL_TICKS * 4), 1.0, "progress clamps to 1 after landing")
+
+
+func test_lanternbud_stars_appear_in_their_nook_instead_of_falling_from_the_top() -> void:
+	# Sky stars fall from the top; Lanternbud stars (source "lanternbud") fade/pop in
+	# at their ground nook from the first tick and never come from the sky.
+	var pos_x: int = SimConstants.column_center_x(2)
+	var lane: int = 2
+	var rest: Vector2 = BattleLayout.drop_rest_pos(lane, pos_x)
+	var bud_drop := SimLumenDrop.new()
+	bud_drop.lane = lane
+	bud_drop.pos_x = pos_x
+	bud_drop.spawn_tick = 480
+	bud_drop.source = &"lanternbud"
+	bud_drop.source_flora_id = 7
+	assert_false(BattleLayout.drop_falls_from_top(bud_drop), "Lanternbud star does not fall from the top")
+	assert_true(BattleLayout.drop_falls_from_top(SimLumenDrop.new()), "a fresh drop defaults to a sky star")
+	for age in [0, 1, 5, BattleLayout.DROP_APPEAR_TICKS - 1]:
+		assert_eq(BattleLayout.drop_pos(bud_drop, 480 + age), rest, "Lanternbud star sits at its nook while fading in (age %d)" % age)
+	assert_eq(BattleLayout.drop_pos(bud_drop, 480 + BattleLayout.DROP_APPEAR_TICKS + 200), rest, "Lanternbud star stays in its nook")
+	assert_eq(BattleLayout.drop_fall_progress(480, 480, false), 0.0, "fade-in starts at 0")
+	assert_eq(BattleLayout.drop_fall_progress(480, 480 + BattleLayout.DROP_APPEAR_TICKS, false), 1.0, "fade-in completes at DROP_APPEAR_TICKS")
+	assert_true(BattleLayout.DROP_APPEAR_TICKS > 0 and BattleLayout.DROP_APPEAR_TICKS < BattleLayout.DROP_FALL_TICKS, "the fade-in is quicker than the sky fall")
+	var sky_drop := SimLumenDrop.new()
+	sky_drop.lane = lane
+	sky_drop.pos_x = pos_x
+	sky_drop.spawn_tick = 120
+	sky_drop.source = &"sky"
+	assert_true(BattleLayout.drop_falls_from_top(sky_drop), "sky star falls from the top")
+	assert_eq(BattleLayout.drop_pos(sky_drop, 120).y, BattleLayout.ORIGIN.y - 34.0, "sky star starts at the top of the playfield")
+	assert_eq(BattleLayout.drop_pos(sky_drop, 120 + BattleLayout.DROP_FALL_TICKS), rest, "sky star lands in the same nook")

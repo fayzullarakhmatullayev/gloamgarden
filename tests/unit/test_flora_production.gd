@@ -51,6 +51,8 @@ func test_lanternbud_drops_lumen_on_first_and_repeating_timers() -> void:
 	assert_eq(drop.value, 25)
 	assert_eq(drop.spawn_tick, 480)
 	assert_eq(drop.expires_tick, 1080)
+	assert_eq(drop.source, &"lanternbud", "producer drops are tagged so they fade in beside the plant")
+	assert_eq(drop.source_flora_id, bud.id)
 	assert_eq(sim.lumen, 50, "producing does not auto-collect")
 
 	var spawned: Array[SimEvent] = _events_of(sim.drain_events(), BattleSim.EVENT_LUMEN_SPAWNED)

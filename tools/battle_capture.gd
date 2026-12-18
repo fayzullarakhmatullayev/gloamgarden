@@ -19,6 +19,11 @@ extends SceneTree
 ##   stagger         - fast-forwards 1-3 to the Stag's staggered weak point.
 ##   flyer           - fast-forwards 1-2 to the first Gloam Moth on screen
 ##                     (wing-mark alert, gold badge on cards, hover ring).
+##   motes           - scripted opening on 1-1: plants one Lanternbud and lets the
+##                     clock run with nothing collected, so Lumen stars are seen:
+##                     sky stars falling from the top of the playfield, the
+##                     Lanternbud's own star fading/growing in beside the plant,
+##                     and all resting in their ground nooks (run ~330 frames).
 ##   result          - fast-forwards a SliceBot win and shows the result overlay.
 ## Presentation-only; the simulation still runs deterministically on its own.
 
@@ -31,8 +36,11 @@ const DEFAULT_LEVELS: Dictionary = {
 	"boss": &"hearthgarden_1_3",
 	"stagger": &"hearthgarden_1_3",
 	"flyer": &"hearthgarden_1_2",
+	"motes": &"hearthgarden_1_1",
 	"result": &"hearthgarden_1_1",
 }
+
+var _motes_planted: bool = false
 
 var controller: Node = null
 var frame: int = 0
@@ -94,6 +102,8 @@ func _on_frame() -> void:
 			_pause_frame(sim)
 		"target":
 			_target_frame(sim)
+		"motes":
+			_motes_frame(sim)
 		_:
 			if not sim.is_finished():
 				SliceBot.step(sim, level_id)
@@ -206,6 +216,19 @@ func _target_frame(sim: BattleSim) -> void:
 		controller._handle_left_click(lane_pos)
 	elif frame >= 18 and not sim.is_finished():
 		SliceBot.step(sim, level_id)
+
+
+func _motes_frame(sim: BattleSim) -> void:
+	if not _motes_planted:
+		_motes_planted = true
+		sim.enqueue_command({"type": "plant_flora", "flora": "lanternbud", "lane": 2, "column": 1})
+	# Nothing is collected in this mode: sky stars fall at ticks ~120 and ~540,
+	# and the Lanternbud's first star fades in at its nook from tick ~481 — all
+	# within ~330 frames.
+	# In the last frames the cursor hovers the newest star to show the hover state.
+	if sim.current_tick >= 610 and sim.lumen_drops.size() > 0:
+		var hovered: SimLumenDrop = sim.lumen_drops[sim.lumen_drops.size() - 1]
+		controller.debug_hover_pos = BattleLayout.drop_rest_pos(hovered.lane, hovered.pos_x)
 
 
 func _quit_when_done() -> void:
