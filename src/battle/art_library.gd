@@ -29,6 +29,7 @@ const ENEMY_HEIGHT: Dictionary = {
 	&"gloam_moth": 112.0,
 	&"burrower": 108.0,
 	&"bloater": 106.0,
+	&"cairnback": 132.0,
 	&"rootbound_stag": 172.0,
 }
 

@@ -1,14 +1,15 @@
 extends Control
 ## Hearthgarden garden select (Act I).
 ##
-## Shows the six Hearthgarden gardens as illustrated cards in a 3 x 2 grid:
-## index, time-of-day label, name, blurb, flora loadout portraits, Gloam
-## roster portraits, terrain chips, and the local clear status / best time
-## from ProgressStore. Choosing a card hands the level id to BattleLaunch and
-## enters the battle scene.
+## Shows the six Hearthgarden gardens as illustrated cards in a 3 x 2 grid
+## (in day -> night order): index, time-of-day label, name, blurb, the flora
+## selection on offer, Gloam roster portraits, terrain chips, and the local
+## clear status / best time from ProgressStore. Choosing a card hands the
+## level id to BattleLaunch and opens the pre-battle briefing (loadout +
+## enemy preview), which then starts the battle.
 
 const TITLE_SCENE: String = "res://src/ui/main_menu.tscn"
-const BATTLE_SCENE: String = "res://src/battle/battle.tscn"
+const BRIEFING_SCENE: String = "res://src/ui/briefing.tscn"
 const MENU_BACKGROUND_SHADER: Shader = preload("res://src/vfx/shaders/menu_background.gdshader")
 
 const COLOR_TEXT := Color(0.96, 0.93, 0.86, 1.0)
@@ -79,24 +80,20 @@ class LevelCard extends Button:
 		level_id = id
 		cfg = level_cfg
 		accent = accent_color
-		var loadout: Array = level_cfg.get("loadout", [])
-		for raw_kind in loadout:
+		# The selection on offer on the briefing (falls back to the six-card
+		# loadout for older configs).
+		var pool: Array = level_cfg.get("card_pool", level_cfg.get("loadout", []))
+		for raw_kind in pool:
 			flora_kinds.append(StringName(raw_kind))
 		var fdefs: Dictionary = level_cfg.get("flora_defs", {})
-		for raw_kind in loadout:
+		for raw_kind in pool:
 			var kind: StringName = StringName(raw_kind)
 			var def: FloraDef = fdefs.get(kind, null) as FloraDef
 			flora_names[kind] = def.display_name if def != null else String(kind).capitalize()
 		var edefs: Dictionary = level_cfg.get("enemy_defs", {})
 		var waves: Array = level_cfg.get("waves", [])
 		wave_count = waves.size()
-		for wave_raw in waves:
-			var wave: Dictionary = wave_raw
-			for spawn_raw in wave.get("spawns", []):
-				var spawn: Dictionary = spawn_raw
-				var kind: StringName = StringName(spawn.get("kind", &""))
-				if kind != &"" and not enemy_kinds.has(kind):
-					enemy_kinds.append(kind)
+		enemy_kinds = M2Catalog.enemy_kinds_for(id)
 		for kind in enemy_kinds:
 			var def: EnemyDef = edefs.get(kind, null) as EnemyDef
 			enemy_names[kind] = def.display_name if def != null else String(kind).capitalize()
@@ -122,7 +119,7 @@ class LevelCard extends Button:
 		_sb_badge = _make_box(accent, Color(1.0, 0.97, 0.88, 0.85), 1, 12)
 		_sb_clear = _make_box(Color(0.56, 0.94, 0.78, 0.16), Color(0.56, 0.94, 0.78, 0.72), 2, 12)
 		_sb_open = _make_box(Color(0.265, 0.285, 0.430, 0.82), Color(0.62, 0.64, 0.80, 0.36), 1, 12)
-		tooltip_text = "Enter %s" % str(level_cfg.get("name", "garden"))
+		tooltip_text = "Brief for %s" % str(level_cfg.get("name", "garden"))
 		queue_redraw()
 
 	func _make_box(bg: Color, border: Color, width: int, radius: int, shadow: Color = Color(0, 0, 0, 0), shadow_size: int = 0) -> StyleBoxFlat:
@@ -231,7 +228,7 @@ class LevelCard extends Button:
 		draw_multiline_string(font, origin + Vector2(left, y_blurb), blurb, HORIZONTAL_ALIGNMENT_LEFT, inner_w, blurb_font, blurb_lines, C_MUTED)
 
 		# Flora portraits.
-		_draw_caption(font, origin + Vector2(left, y_flora_cap), "FLORA  \u00b7  %d CARDS" % flora_kinds.size(), accent, 13 if compact else 14)
+		_draw_caption(font, origin + Vector2(left, y_flora_cap), "FLORA  \u00b7  CHOOSE 6 FROM %d" % flora_kinds.size(), accent, 13 if compact else 14)
 		_draw_portraits(origin + Vector2(left, y_flora_cap + 8.0), inner_w, flora_kinds, flora_size, _sb_medal, Color(1, 1, 1, 1), true)
 
 		# Gloam roster.
@@ -264,7 +261,7 @@ class LevelCard extends Button:
 			footer_text = "Not yet held"
 			footer_color = Color(1.0, 0.80, 0.52, 0.95)
 		draw_string(font, origin + Vector2(left, y_footer), footer_text, HORIZONTAL_ALIGNMENT_LEFT, -1, footer_font, footer_color)
-		var enter_text: String = "Enter Garden  \u2192"
+		var enter_text: String = "Choose Loadout  \u2192"
 		var ew: float = font.get_string_size(enter_text, HORIZONTAL_ALIGNMENT_LEFT, -1, footer_font).x
 		draw_string(font, origin + Vector2(w - left - ew + 4.0 * ease(_hover, 0.4), y_footer), enter_text, HORIZONTAL_ALIGNMENT_LEFT, -1, footer_font, Color(accent.r, accent.g, accent.b, 0.75 + 0.25 * _hover))
 
@@ -468,7 +465,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_card_pressed(level_id: StringName) -> void:
 	Audio.ui(self, &"ui_start", -2.0)
 	BattleLaunch.launch(level_id)
-	get_tree().change_scene_to_file(BATTLE_SCENE)
+	get_tree().change_scene_to_file(BRIEFING_SCENE)
 
 
 func _on_back_pressed() -> void:

@@ -17,6 +17,7 @@ const MAX_TICKS_PER_FRAME: int = 30
 const HINT_OVERRIDE_SECONDS: float = 2.2
 const TITLE_SCENE: String = "res://src/ui/main_menu.tscn"
 const LEVEL_SELECT_SCENE: String = "res://src/ui/level_select.tscn"
+const BRIEFING_SCENE: String = "res://src/ui/briefing.tscn"
 const BATTLE_SCENE: String = "res://src/battle/battle.tscn"
 
 var sim: BattleSim = null
@@ -90,7 +91,14 @@ func _start_level(id: StringName) -> void:
 	if level_cfg.is_empty():
 		level_id = M2Catalog.LEVEL_1_1
 		level_cfg = M2Catalog.level(level_id)
-	BattleLaunch.level_id = level_id
+	# Loadout: the six cards chosen on the briefing when they belong to this
+	# garden; otherwise (or on retry, which keeps the same battle's choice)
+	# the garden's recommended six. The sim hashes the loadout with its state.
+	var chosen: Array[StringName] = M2Catalog.default_loadout(level_id)
+	if level_id == BattleLaunch.level_id and not BattleLaunch.loadout.is_empty():
+		chosen = M2Catalog.resolve_loadout(level_id, BattleLaunch.loadout)
+	level_cfg["loadout"] = chosen
+	BattleLaunch.launch(level_id, chosen)
 	var seed_value: int = M2Catalog.level_seed(level_id)
 	sim = BattleSim.new(seed_value, level_cfg)
 	ability_names.clear()
@@ -736,7 +744,10 @@ func _on_next_level_pressed() -> void:
 	Audio.ui(self, &"ui_start", -3.0)
 	if next_id == &"":
 		return
-	_start_level(next_id)
+	# The next garden opens on its briefing: its own enemy preview and a fresh
+	# six-slot loadout (the recommended six until the player picks).
+	BattleLaunch.launch(next_id)
+	get_tree().change_scene_to_file(BRIEFING_SCENE)
 
 
 func _on_title_pressed() -> void:

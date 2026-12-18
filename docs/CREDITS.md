@@ -27,8 +27,8 @@ the Godot Engine itself (and development tools that do not ship).
 |---|---|---|---|
 | `icon.svg` | Original for this project (2026-12-18) | Project-owned | Emblem placeholder |
 | `src/assets/art/flora_*.svg` (8 files) | Original for this project, hand-authored SVG (2026-12-18; redrawn in the cartoon pass the same day) | Project-owned | M2 cartoon character portraits: Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom, Frostfern, Twinbell, Caltrop Creeper, Heartroot. 256×256 viewBox, feet at y ≈ 222. |
-| `src/assets/art/enemy_*.svg` (7 files) | Original for this project, hand-authored SVG (2026-12-18; redrawn in the cartoon pass the same day) | Project-owned | M2 cartoon character portraits: Gloamling, Skitter, Barkback, Gloam Moth, Burrower, Bloater, The Rootbound Stag. |
-| `src/vfx/shaders/menu_background.gdshader` | Original for this project | Project-owned | Animated dusk backdrop (title, level select) |
+| `src/assets/art/enemy_*.svg` (8 files) | Original for this project, hand-authored SVG (2026-12-18; redrawn in the cartoon pass the same day; `enemy_cairnback.svg` added in the round-4 slice pass) | Project-owned | M2 cartoon character portraits: Gloamling, Skitter, Barkback, Gloam Moth, Burrower, Bloater, Cairnback, The Rootbound Stag. |
+| `src/vfx/shaders/menu_background.gdshader` | Original for this project | Project-owned | Animated dusk backdrop (title, level select, pre-battle briefing) |
 | `src/vfx/shaders/bench_orb.gdshader` | Original for this project | Project-owned | Dev benchmark only (does not ship) |
 | Board, terrain, VFX and particle drawing (`src/battle/battle_view.gd`, `placeholder_art.gd`) | Original for this project | Project-owned | Procedural `_draw()` and particle code, not assets |
 

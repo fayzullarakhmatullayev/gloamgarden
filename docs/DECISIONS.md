@@ -426,7 +426,7 @@ Accepted, Superseded, Reverted.
 ## ADR-0021 — Playtest round 4 direction: loadout slots, enemy preview, time-of-day ladder, roster variety (planned)
 
 - **Date:** 2026-12-18
-- **Status:** Accepted — recorded in `PLAN.md`, **not yet implemented** in the slice.
+- **Status:** Accepted — recorded in `PLAN.md`; implemented in the round-4 slice pass (see ADR-0022).
 - **Context:** Owner direction after playing the slice: the game needs a clearer strategic
   pre-fight decision, a logical day→night progression, and more variety in flora and Gloam.
 - **Decision (design, recorded in `PLAN.md` §2.6, §2.9, §2.10):**
@@ -451,3 +451,50 @@ Accepted, Superseded, Reverted.
   command so it is hashed, converts the card bar to 6 slots, makes `SliceBot` fill its planned 6
   cards, re-pins tests/baselines, and reorders the slice's time-of-day labels. The 6-slot cap
   becomes the base rule for relics/upgrades later (a 7th slot is a possible rare reward).
+
+## ADR-0022 — Round-4 slice pass: briefing scene, wave-driven enemy preview, ladder reorder, Fortified Cairnback
+
+- **Date:** 2026-12-18
+- **Status:** Accepted — implemented in the working tree (ahead of the published v0.3.0-m2 build).
+- **Context:** Implements ADR-0021's first pass without touching the simulation rules
+  (`SIM_VERSION` stays 3; `M1Catalog` untouched).
+- **Decision:**
+  1. **Loadout data lives in `M2Catalog`.** Every level config carries `card_pool` (the garden's
+     unlocked selection) and a 6-card `loadout` = its recommended six. `level_pool(id)`,
+     `default_loadout(id)`, `loadout_rejection(id, chosen)` (returns `&""` or one of
+     `unknown_level / not_a_list / not_in_pool / duplicate / wrong_size`) and
+     `resolve_loadout(id, chosen)` are the single source of truth; the briefing UI, `BattleLaunch`
+     and `battle.gd` all go through them. Pools: 1-1 six (daylight six), 1-2 seven (+ Caltrop
+     Creeper), 1-3…1-6 eight (full roster) with the core six recommended (Lanternbud, Thistle
+     Slinger, Bramble Bulwark, Cinderbloom, Twinbell, Heartroot).
+  2. **`BattleLaunch.launch(id, chosen = [])`** validates the choice and stores it (`loadout`
+     stays empty for an invalid choice, which `current_loadout()` resolves to the recommended
+     six). `battle.gd` copies the resolved six into `level_cfg["loadout"]` before constructing
+     `BattleSim` — the sim already hashes `loadout`, so this pass needed no rule change. The briefing
+     opens with six **empty** slots on every visit; "Next Garden" routes through the briefing;
+     Retry keeps the chosen six. The card bar is those six cards (`1`–`6`).
+  3. **Enemy preview is derived, never hand-listed.** `enemy_kinds_for(id)` collects kinds from
+     the level's raw waves and returns them in `enemy_defs()` roster order; `enemy_preview(id)`
+     adds name, def, `threat_badges()`, `default_answer_cue()`, toughness/damage/movement classes
+     and `flying`. `EnemyDef` gains `answer_cue` plus the taxonomy helpers
+     (`toughness_class`, `damage_class`, `movement_type`, `threat_badges`), with `Fortified` for
+     non-charger armor ≥ 6 and HP ≥ 320.
+  4. **Time-of-day ladder:** themes are renamed with their labels — `grove_afternoon` (1-3,
+     bright blue-sky grove) and `pond_golden` (1-4, warm amber ponds) — so the six gardens read
+     Morning → High Noon → Afternoon → Golden Hour → Evening → Midnight. No new palette code; the
+     existing warm/cool theme bodies were swapped to the right gardens.
+  5. **Cairnback** (`&"cairnback"`): reuse of the existing `walker` behaviour with high armor —
+     no new sim code. 360 HP, armor 7, speed 2, damage 12 every 40 ticks; appears in 1-5 and 1-6
+     waves 5–8; 16th hand-authored SVG (`enemy_cairnback.svg`, `ENEMY_HEIGHT` 132 px).
+  6. **Briefing UI is one code-built Control** (`src/ui/briefing.tscn` is a one-node scene) with
+     inner `SlotCard`, `RosterCard` and `EnemyRow` classes; public methods `pick`, `clear_slot`,
+     `clear_loadout`, `autofill`, `chosen_loadout`, `can_start` let captures and future tests
+     drive it without mouse input.
+- **Consequences:** All six SliceBot baselines were re-pinned with the recommended six (they
+  differ from the old fixed bars: e.g. 1-2 now starts without Heartroot, 1-4/1-5 without
+  Frostfern); M1 baselines are unchanged. Unit tests cannot instantiate scenes (the runner runs
+  in `SceneTree._init` where `root` is null), so briefing behaviour is covered by catalog /
+  `BattleLaunch` / sim tests plus scene-load checks, and the rendered UI is verified by
+  `tools/battle_capture.gd` (`briefing`, `briefing_partial`, `briefing_filled`, `cairn`) and
+  `tools/check.ps1` headless boots. Adding a Gloam to waves automatically adds it to the
+  briefing preview. The published release zip predates this pass until rebuilt.

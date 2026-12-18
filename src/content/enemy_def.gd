@@ -35,3 +35,87 @@ extends Resource
 @export var summon_interval_ticks: int = 0  ## phase 2 only: ticks between Skitter summons
 @export var summon_kind: StringName = &"skitter"
 @export var summon_count: int = 0
+
+## One-line answer cue shown on the briefing's enemy preview (PLAN.md §2.10).
+## Data, not UI copy, so every new enemy ships with its own hint.
+@export var answer_cue: String = ""
+
+
+# ---------------------------------------------------------------------------
+# Toughness / damage taxonomy (PLAN.md §2.6). The briefing's enemy preview
+# shows these without any hand-maintained per-level list.
+# ---------------------------------------------------------------------------
+
+## Toughness class: &"light", &"standard", &"tough", &"fortified" or &"boss".
+func toughness_class() -> StringName:
+	if behavior == &"charger":
+		return &"boss"
+	if armor >= 6 and max_hp >= 320:
+		return &"fortified"
+	if armor >= 3 or max_hp >= 180:
+		return &"tough"
+	if max_hp <= 80:
+		return &"light"
+	return &"standard"
+
+
+## Damage class: &"bite" (steady melee), &"siege" (boss-grade burst against
+## blockers), or &"" when the creature never attacks (Gloam Moth).
+func damage_class() -> StringName:
+	if behavior == &"charger":
+		return &"siege"
+	if flying:
+		return &""
+	return &"bite"
+
+
+## Movement type: &"air", &"burrow" or &"ground".
+func movement_type() -> StringName:
+	if flying:
+		return &"air"
+	if behavior == &"burrower":
+		return &"burrow"
+	return &"ground"
+
+
+## Short threat badges for the enemy preview, most defining first:
+## Boss, Air / Ground, Fortified / Armored, Burrower, Splitter (PLAN.md §2.10).
+func threat_badges() -> Array[String]:
+	var badges: Array[String] = []
+	if behavior == &"charger":
+		badges.append("Boss")
+	if flying:
+		badges.append("Air")
+	else:
+		badges.append("Ground")
+	if behavior != &"charger":
+		if armor >= 6 and max_hp >= 320:
+			badges.append("Fortified")
+		elif armor > 0:
+			badges.append("Armored")
+	if behavior == &"burrower":
+		badges.append("Burrower")
+	if behavior == &"bloater":
+		badges.append("Splitter")
+	return badges
+
+
+## Fallback cue when catalog data does not set `answer_cue`.
+func default_answer_cue() -> String:
+	if answer_cue != "":
+		return answer_cue
+	if behavior == &"charger":
+		return "Let its charge hit a wall, then strike the golden weak point."
+	if flying:
+		return "Wing-marked flora (Twinbell, Heartroot) or Dawnlance hit flyers."
+	if behavior == &"burrower":
+		return "Stone directly left of a blocker stops the tunnel."
+	if behavior == &"bloater":
+		return "Chill it (Frostfern, Caltrop, Raincall) or finish it fast."
+	if armor >= 6 and max_hp >= 320:
+		return "Too hard for thistles \u2014 Cinderbloom, Heartroot or Dawnlance ignore armor."
+	if armor > 0:
+		return "Cinderbloom, Heartroot or Dawnlance ignore its armor."
+	if max_hp <= 80:
+		return "Fast and fragile \u2014 a Thistle Slinger or Caltrop Creeper catches it."
+	return "A Thistle Slinger behind a Bramble wall holds the lane."

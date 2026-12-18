@@ -55,17 +55,8 @@ const THEMES: Dictionary = {
 		"high_a": Color(0.82, 0.86, 0.46), "high_b": Color(0.77, 0.81, 0.42),
 		"road": Color(0.48, 0.48, 0.70), "mist": Color(0.86, 0.90, 1.0),
 	},
-	&"grove_golden": {
-		"sky_top": Color(0.97, 0.70, 0.50), "sky_bottom": Color(1.0, 0.92, 0.68),
-		"sun": Color(1.0, 0.76, 0.36), "sun_x": 0.78,
-		"grass_a": Color(0.68, 0.76, 0.40), "grass_b": Color(0.63, 0.72, 0.37),
-		"stone_a": Color(0.84, 0.76, 0.62), "stone_b": Color(0.78, 0.70, 0.57),
-		"pond_a": Color(0.44, 0.76, 0.86), "pond_b": Color(0.40, 0.70, 0.82),
-		"shade_a": Color(0.72, 0.56, 0.82), "shade_b": Color(0.66, 0.51, 0.78),
-		"high_a": Color(0.84, 0.82, 0.42), "high_b": Color(0.79, 0.77, 0.38),
-		"road": Color(0.56, 0.44, 0.62), "mist": Color(0.98, 0.80, 0.82),
-	},
-	&"pond_afternoon": {
+	# Ladder 3/6 — bright afternoon: crisp blue sky, high sun, cool dappled grove.
+	&"grove_afternoon": {
 		"sky_top": Color(0.42, 0.82, 0.97), "sky_bottom": Color(0.84, 0.98, 0.96),
 		"sun": Color(1.0, 0.95, 0.62), "sun_x": 0.62,
 		"grass_a": Color(0.42, 0.78, 0.56), "grass_b": Color(0.38, 0.73, 0.52),
@@ -74,6 +65,17 @@ const THEMES: Dictionary = {
 		"shade_a": Color(0.62, 0.58, 0.92), "shade_b": Color(0.57, 0.53, 0.88),
 		"high_a": Color(0.76, 0.86, 0.46), "high_b": Color(0.71, 0.81, 0.43),
 		"road": Color(0.44, 0.52, 0.70), "mist": Color(0.80, 0.90, 1.0),
+	},
+	# Ladder 4/6 — golden hour: amber sky, low warm sun over the lilyponds.
+	&"pond_golden": {
+		"sky_top": Color(0.97, 0.70, 0.50), "sky_bottom": Color(1.0, 0.92, 0.68),
+		"sun": Color(1.0, 0.76, 0.36), "sun_x": 0.78,
+		"grass_a": Color(0.68, 0.76, 0.40), "grass_b": Color(0.63, 0.72, 0.37),
+		"stone_a": Color(0.84, 0.76, 0.62), "stone_b": Color(0.78, 0.70, 0.57),
+		"pond_a": Color(0.44, 0.76, 0.86), "pond_b": Color(0.40, 0.70, 0.82),
+		"shade_a": Color(0.72, 0.56, 0.82), "shade_b": Color(0.66, 0.51, 0.78),
+		"high_a": Color(0.84, 0.82, 0.42), "high_b": Color(0.79, 0.77, 0.38),
+		"road": Color(0.56, 0.44, 0.62), "mist": Color(0.98, 0.80, 0.82),
 	},
 	&"orchard_evening": {
 		"sky_top": Color(0.84, 0.62, 0.84), "sky_bottom": Color(1.0, 0.84, 0.62),
