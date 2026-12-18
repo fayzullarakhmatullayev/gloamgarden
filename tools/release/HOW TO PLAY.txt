@@ -90,6 +90,10 @@ Gamepad: only Pause (Start) and Cancel (B) are mapped so far.
 - Cairnbacks (stone walkers in 1-5 and 1-6) are Fortified: 360 HP
   and armor 7, so thistles and Twinbell petals barely scratch them.
   Use Cinderbloom, Heartroot or Dawnlance, which ignore armor.
+- Sporecaps (mushrooms in 1-4, 1-5 and 1-6) stop 2 plots out of reach and
+  spit at your front flora - they never bite. Put a Bramble Bulwark in
+  front to soak the globs, out-range them with Thistle, Twinbell,
+  Cinderbloom or Heartroot, or let a Caltrop Creeper cut them down.
 - Burrowers tunnel under the first blocker they meet, unless there
   is Stone directly to that blocker's left - use it.
 - Bloaters split into two Gloamlings when they die, unless they are
@@ -115,9 +119,9 @@ All six are open from the start; start with 1-1 First Light.
   1-1  First Light ............ Meadow, morning.     Choose 6 from 6.
   1-2  Root and Bramble ....... Terrace, high noon. Choose 6 from 7.
   1-3  The Rootbound Stag ..... Grove, afternoon.   Choose 6 from 8, boss.
-  1-4  Lilypond Crossing ...... Lilypond, golden hour. Ponds everywhere.
-  1-5  Ember Orchard .......... Orchard, evening.   Swarms + Cairnbacks.
-  1-6  Heartwood Midnight ..... Heartwood, midnight. All 8 Gloam + boss.
+  1-4  Lilypond Crossing ...... Lilypond, golden hour. Ponds + Sporecaps.
+  1-5  Ember Orchard .......... Orchard, evening.   Swarms + Sporecaps + Cairnbacks.
+  1-6  Heartwood Midnight ..... Heartwood, midnight. All 9 Gloam + boss.
 
 The day moves forward garden by garden: morning -> high noon ->
 afternoon -> golden hour -> evening -> midnight.
@@ -159,8 +163,8 @@ result screen offers "Next Garden".
  ABOUT THIS BUILD
 --------------------------------------------------------------------
 This is an early public playtest build (the M2 "Vertical slice"): six
-gardens, eight flora, eight Gloam creatures (including a boss and the
-stone Cairnback), the 6-slot pre-battle briefing with an enemy preview,
+gardens, eight flora, nine Gloam creatures (including a boss, the
+stone Cairnback and the spitting Sporecap), the 6-slot pre-battle briefing with an enemy preview,
 two Heartwood abilities, and procedural audio. It is not the final game. Full gamepad
 support, a settings/rebinding screen, more gardens and final art and
 music are still to come before the Steam release.

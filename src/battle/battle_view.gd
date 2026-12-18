@@ -132,6 +132,7 @@ var _shake: float = 0.0                   # screen-shake energy (decays to 0)
 var _heal_sparkle: float = 0.0            # brief green shimmer after Raincall
 var _frost_pulses: Array[Dictionary] = [] # Frostfern 3x3 cell tints
 var _droplets: Array[Dictionary] = []     # Raincall splashes on healed flora
+var _spits: Array[Dictionary] = []        # Sporecap globs arcing from cap to flora
 var _world_offset: Vector2 = Vector2.ZERO # camera-shake translation for the current draw pass
 
 
@@ -211,6 +212,7 @@ func reset() -> void:
 	_heal_sparkle = 0.0
 	_frost_pulses.clear()
 	_droplets.clear()
+	_spits.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -258,6 +260,14 @@ func _process(delta: float) -> void:
 		_droplets[b]["age"] = float(_droplets[b]["age"]) + delta
 		if float(_droplets[b]["age"]) >= float(_droplets[b]["life"]):
 			_droplets.remove_at(b)
+		else:
+			b += 1
+
+	b = 0
+	while b < _spits.size():
+		_spits[b]["age"] = float(_spits[b]["age"]) + delta
+		if float(_spits[b]["age"]) >= float(_spits[b]["life"]):
+			_spits.remove_at(b)
 		else:
 			b += 1
 
@@ -343,9 +353,13 @@ func on_sim_event(event: SimEvent) -> void:
 		BattleSim.EVENT_FLORA_DIED:
 			var pos: Vector2 = BattleLayout.world_pos(int(data["x"]), int(data["lane"]))
 			var color: Color = _flora_color(sim, StringName(str(data["kind"])))
-			var stampede: bool = str(data.get("reason", "eaten")) == "stampede"
+			var death_reason: String = str(data.get("reason", "eaten"))
+			var stampede: bool = death_reason == "stampede"
+			var spat_on: bool = death_reason == "spat"
 			_flora_pop.erase(int(data["flora_id"]))
-			_add_float(pos + Vector2(0.0, -34.0), "Trampled!" if stampede else "Overrun!", Color(1.0, 0.62, 0.48), 26 if stampede else 24, 0.95, 36.0)
+			var death_text: String = "Trampled!" if stampede else ("Slimed!" if spat_on else "Overrun!")
+			var death_color: Color = Color(0.76, 1.0, 0.46) if spat_on else Color(1.0, 0.62, 0.48)
+			_add_float(pos + Vector2(0.0, -34.0), death_text, death_color, 26 if stampede else 24, 0.95, 36.0)
 			_add_ring(pos, Color(1.0, 0.62, 0.42), 14.0, 74.0 if stampede else 58.0, 4.0, 0.34)
 			_spawn_particles(pos, color.darkened(0.1), 16 if stampede else 12, 60.0, 190.0 if not stampede else 250.0, 0.6, 380.0, 5.5, 2, TAU, -PI * 0.5)
 			if stampede:
@@ -581,6 +595,12 @@ func on_sim_event(event: SimEvent) -> void:
 			_add_float(s_pos + Vector2(0.0, -52.0), "It's splitting!", Color(0.80, 1.0, 0.46), 24, 0.95, 34.0)
 			_add_ring(s_pos, Color(0.80, 1.0, 0.46), 14.0, 86.0, 5.0, 0.45)
 			_spawn_particles(s_pos, Color(0.70, 0.92, 0.40), 12, 40.0, 150.0, 0.6, 260.0, 6.0, 0, TAU, -PI * 0.5)
+		BattleSim.EVENT_ENEMY_SPAT:
+			var sp_lane: int = int(data["lane"])
+			var sp_from: Vector2 = BattleLayout.world_pos(int(data["x"]), sp_lane) + Vector2(-18.0, -44.0)
+			var sp_to: Vector2 = BattleLayout.world_pos(int(data["target_x"]), sp_lane) + Vector2(0.0, -14.0)
+			_spits.append({"from": sp_from, "to": sp_to, "age": 0.0, "life": 0.3})
+			_add_ring(sp_from + Vector2(0.0, 6.0), Color(0.78, 1.0, 0.46), 6.0, 30.0, 3.0, 0.22)
 		BattleSim.EVENT_BOSS_TELEGRAPH:
 			var t_pos: Vector2 = BattleLayout.world_pos(int(data["x"]), int(data["lane"]))
 			_add_float(t_pos + Vector2(-40.0, -96.0), "CHARGE INCOMING!", Color(1.0, 0.52, 0.40), 26, 1.0, 24.0)
@@ -729,6 +749,7 @@ func _draw() -> void:
 	_draw_boss_warnings(sim)
 	_draw_flora(sim)
 	_draw_enemies(sim)
+	_draw_spits()
 	_draw_projectiles(sim)
 	_draw_sweeps()
 	_draw_beams()
@@ -1248,6 +1269,10 @@ func _draw_enemies(sim: BattleSim) -> void:
 					tint = Color(tint.r + 0.22 * weak_pulse, tint.g + 0.18 * weak_pulse, tint.b + 0.02 * weak_pulse, alpha)
 
 		var draw_base: Vector2 = base + Vector2(0.0, bob + extra.y - hover) + Vector2(extra.x, 0.0)
+		# Biters lunge toward the flora; a spitter recoils (rears back) instead.
+		var is_spitter: bool = enemy.behavior == &"spitter"
+		var lunge_px: float = lunge * 9.0 if is_spitter else -lunge * 12.0
+		var lunge_shadow_px: float = lunge * 8.0 if is_spitter else -lunge * 10.0
 		var tex: Texture2D = ArtLibrary.enemy_texture(enemy.kind)
 		var placed_center: Vector2 = draw_base + Vector2(0.0, -8.0)
 		var placed_radius: float = radius * scale
@@ -1255,14 +1280,14 @@ func _draw_enemies(sim: BattleSim) -> void:
 			var size: float = ArtLibrary.enemy_height(enemy.kind) * scale
 			var foot_y: float = base.y + 44.0 + (bob + extra.y) + (-hover if not enemy.flying else -hover)
 			# Ground shadow stays on the lane floor even when a moth hovers.
-			PlaceholderArt.draw_shadow(self, Vector2(base.x + extra.x, base.y + 46.0) + Vector2(-lunge * 10.0, 0.0), radius * 0.74 * scale, radius * 0.20 * scale, (0.18 if enemy.flying else 0.32) * alpha)
-			var center: Vector2 = Vector2(draw_base.x - lunge * 12.0, foot_y - ArtLibrary.FOOT_RATIO * size)
+			PlaceholderArt.draw_shadow(self, Vector2(base.x + extra.x, base.y + 46.0) + Vector2(lunge_shadow_px, 0.0), radius * 0.74 * scale, radius * 0.20 * scale, (0.18 if enemy.flying else 0.32) * alpha)
+			var center: Vector2 = Vector2(draw_base.x + lunge_px, foot_y - ArtLibrary.FOOT_RATIO * size)
 			_draw_tex(tex, center, size, tint, rot)
 			placed_center = center
 			placed_radius = size * 0.42
 		else:
-			PlaceholderArt.draw_enemy(self, enemy.kind, draw_base + Vector2(-lunge * 8.0, 0.0), radius * scale, color, phase, alpha, lunge)
-			placed_center = draw_base + Vector2(-lunge * 8.0, -radius * 0.3)
+			PlaceholderArt.draw_enemy(self, enemy.kind, draw_base + Vector2(lunge_px * 0.67, 0.0), radius * scale, color, phase, alpha, lunge)
+			placed_center = draw_base + Vector2(lunge_px * 0.67, -radius * 0.3)
 
 		# Charge speed streaks trailing a charging stag.
 		if is_boss and enemy.boss_state == SimEnemy.BOSS_CHARGE:
@@ -1438,6 +1463,32 @@ func _draw_projectiles(sim: BattleSim) -> void:
 		else:
 			var pos: Vector2 = Vector2(BattleLayout.world_x(float(shot.pos_x)), BattleLayout.lane_center_y(shot.lane) - 8.0)
 			PlaceholderArt.draw_projectile(self, shot.kind, pos, 9.0)
+
+
+## Sporecap spit: a glowing lime glob lobbed on an arc from the cap to the
+## flora it hit, with a short trail of fading spores behind it. The rules apply
+## the hit on the spit tick; this is the visible throw.
+func _draw_spits() -> void:
+	for spit in _spits:
+		var t: float = clampf(float(spit["age"]) / float(spit["life"]), 0.0, 1.0)
+		var from: Vector2 = spit["from"]
+		var to: Vector2 = spit["to"]
+		var arc_h: float = clampf(from.distance_to(to) * 0.16, 26.0, 64.0)
+		# Droplet trail behind the glob.
+		for k in 4:
+			var tt: float = clampf(t - float(k + 1) * 0.055, 0.0, 1.0)
+			var tp: Vector2 = from.lerp(to, tt) + Vector2(0.0, -sin(tt * PI) * arc_h)
+			draw_circle(tp, 7.0 - float(k) * 1.25, Color(0.74, 1.0, 0.44, 0.44 - float(k) * 0.09))
+		var pos: Vector2 = from.lerp(to, t) + Vector2(0.0, -sin(t * PI) * arc_h)
+		var fade: float = 1.0 - 0.35 * t
+		PlaceholderArt.draw_glow(self, pos, 30.0 * fade, Color(0.80, 1.0, 0.48), 0.55 * fade)
+		draw_circle(pos, 12.0 * fade, Color(0.50, 0.84, 0.32, 0.96))
+		draw_circle(pos + Vector2(-3.2, -3.4), 4.4 * fade, Color(0.92, 1.0, 0.74, 0.94))
+		draw_arc(pos, 13.5 * fade, 0.0, TAU, 18, Color(0.30, 0.56, 0.22, 0.78), 2.5, true)
+		# Splat ring where the glob lands in the last third of its flight.
+		if t > 0.66:
+			var st: float = (t - 0.66) / 0.34
+			draw_arc(to, 8.0 + 22.0 * st, 0.0, TAU, 16, Color(0.76, 1.0, 0.46, 0.7 * (1.0 - st)), 3.0, true)
 
 
 func _draw_sweeps() -> void:

@@ -16,7 +16,7 @@ const EXPECTED_SOUNDS: Array[StringName] = [
 	&"ui_hover", &"ui_click", &"ui_back", &"ui_deny", &"ui_start",
 	&"plant", &"plant_deny", &"shovel", &"lumen_collect",
 	&"shoot_thistle", &"shoot_petal", &"shoot_ember", &"beam_fire",
-	&"enemy_die", &"enemy_split", &"enemy_burrow",
+	&"enemy_die", &"enemy_split", &"enemy_burrow", &"enemy_spit",
 	&"wave_horn", &"wave_clear", &"dusk_fall", &"deep_night",
 	&"ability_dawnlance", &"ability_raincall", &"ability_ready",
 	&"boss_roar", &"boss_charge", &"boss_impact", &"boss_stagger", &"boss_phase", &"boss_die",

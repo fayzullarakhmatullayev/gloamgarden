@@ -238,6 +238,8 @@ func _play_event_sound(event: SimEvent) -> void:
 			Audio.sfx(self, &"enemy_split", -4.0)
 		BattleSim.EVENT_ENEMY_BURROWED:
 			Audio.sfx(self, &"enemy_burrow", -3.0)
+		BattleSim.EVENT_ENEMY_SPAT:
+			Audio.sfx(self, &"enemy_spit", -6.0)
 		BattleSim.EVENT_WARDSTONE_TRIGGERED:
 			Audio.sfx(self, &"wardstone_break", 0.0)
 		BattleSim.EVENT_LUMEN_SPAWNED:

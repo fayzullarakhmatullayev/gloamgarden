@@ -224,10 +224,13 @@ target. All of it is in-house and project-owned (`CREDITS.md`).
 
 ### 11.1 Character sprites (`src/assets/art/`)
 
-- **Files:** `flora_<kind>.svg` ×8 and `enemy_<kind>.svg` ×8, one per catalogue kind, hand-authored
+- **Files:** `flora_<kind>.svg` ×8 and `enemy_<kind>.svg` ×9, one per catalogue kind, hand-authored
   vector illustrations (the 16th, `enemy_cairnback.svg`, joined in the round-4 slice pass: a chunky
   stacked-stone cairn walker — slate and plum boulders, a mossy capstone with a little sprout, a
-  glowing amber rune, stubby stone feet, glaring amber eyes and a cracked brow). **256×256 viewBox**,
+  glowing amber rune, stubby stone feet, glaring amber eyes and a cracked brow; the 17th,
+  `enemy_sporecap.svg`, joined in the round-5 slice pass: a slow cartoon mushroom Gloam — violet
+  stem body and little arms, magenta domed cap with glowing lime spots and a lime spore halo, big
+  lime eyes, violet feet and a spore glob at its mouth). **256×256 viewBox**,
   fully transparent background, soft grounded shadow baked as a low-opacity ellipse, thick warm-ink
   outlines, lantern-gold / lumen-teal rim highlights on flora and `gloam_ember` eyes/spores on Gloam.
 - **Cartoon pass (2026-12-18, after playtest feedback):** all 15 sprites were redrawn as bright,
@@ -256,14 +259,15 @@ target. All of it is in-house and project-owned (`CREDITS.md`).
 | Cinderbloom | 120 | Gloam Moth | 112 |
 | Frostfern | 120 | Burrower | 108 |
 | Twinbell | 120 | Bloater | 106 |
-| Caltrop Creeper | 112 | Cairnback | 132 |
-| Heartroot | 130 | The Rootbound Stag | 172 |
+| Caltrop Creeper | 112 | Sporecap | 110 |
+| Heartroot | 130 | Cairnback | 132 |
+| | | The Rootbound Stag | 172 |
 
 - **Fallback:** unknown kinds or un-imported textures return `null` from `ArtLibrary` and the view
   draws the old procedural silhouette (`PlaceholderArt`) at the same height. The game must never
   fail to render because an image is missing.
 - **Same textures everywhere:** card icons, HUD ability buttons, the main-menu cast row (eight
-  flora medallions with gold rings, eight Gloam medallions with rose rings, Stag drawn larger), the
+  flora medallions with gold rings, nine Gloam medallions with rose rings, Stag drawn larger), the
   briefing's slot/selection cards and enemy preview rows, and level-select portraits all use
   `ArtLibrary` so the cast stays consistent.
 - **What stays procedural on purpose:** reach/target indicators, projectiles, beams, pulser rings,

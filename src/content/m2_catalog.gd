@@ -1,8 +1,9 @@
 class_name M2Catalog
 extends RefCounted
-## M2 "Vertical Slice" content: 8 flora, 8 Gloam enemies (including the
-## Rootbound Stag mini-boss and the Fortified Cairnback), 2 Heartwood
-## abilities, and six Hearthgarden gardens (1-1 ... 1-6). Every function
+## M2 "Vertical Slice" content: 8 flora, 9 Gloam enemies (including the
+## Spitter-class Sporecap, the Rootbound Stag mini-boss and the Fortified
+## Cairnback), 2 Heartwood abilities, and six Hearthgarden gardens
+## (1-1 ... 1-6). Every function
 ## returns fresh objects so tests can mutate safely.
 ##
 ## Each level config carries:
@@ -29,6 +30,7 @@ const BARKBACK: StringName = &"barkback"
 const GLOAM_MOTH: StringName = &"gloam_moth"
 const BURROWER: StringName = &"burrower"
 const BLOATER: StringName = &"bloater"
+const SPORECAP: StringName = &"sporecap"
 const CAIRNBACK: StringName = &"cairnback"
 const ROOTBOUND_STAG: StringName = &"rootbound_stag"
 
@@ -215,6 +217,25 @@ static func enemy_defs() -> Dictionary:
 	bloater.answer_cue = "Splits into two Gloamlings \u2014 chill it or finish it fast."
 	bloater.placeholder_color = Color(0.30, 0.20, 0.36, 1.0)
 	defs[BLOATER] = bloater
+
+	# Spitter class (PLAN.md §2.6): a slow, rubbery-capped mushroom (Tough in
+	# HP, unarmored) that stops out of melee reach and lobs spore globs at the
+	# rightmost non-hazard flora in its lane, so a Bramble wall soaks the
+	# globs and a shooter out-ranges it. It never bites and won't waste globs
+	# on a Caltrop Creeper.
+	var sporecap := EnemyDef.new()
+	sporecap.id = SPORECAP
+	sporecap.display_name = "Sporecap"
+	sporecap.max_hp = 200
+	sporecap.speed = 3
+	sporecap.damage = 16
+	sporecap.attack_interval_ticks = 60
+	sporecap.armor = 0
+	sporecap.behavior = &"spitter"
+	sporecap.attack_range = 2200
+	sporecap.answer_cue = "Stops out of reach and spits at your front flora \u2014 wall up; out-range it with shooters. Caltrops cut it too."
+	sporecap.placeholder_color = Color(0.36, 0.22, 0.44, 1.0)
+	defs[SPORECAP] = sporecap
 
 	# Fortified class (PLAN.md §2.6): a slow stone-plated walker introduced in
 	# the evening gardens. Thistles and Twinbells barely dent it; lobbed
@@ -996,17 +1017,22 @@ static func _level_1_4() -> Dictionary:
 					{"delay": 1800, "lane": 2, "kind": GLOAMLING},
 				],
 			},
-			{   # 240 s — ends shortly before Dusk
+			{   # 240 s — ends shortly before Dusk; first Sporecaps (Spitter)
 				"start_tick": 14400,
 				"spawns": [
 					{"delay": 0, "lane": 2, "kind": BURROWER},
 					{"delay": 180, "lane": 1, "kind": BURROWER},
 					{"delay": 420, "lane": 4, "kind": BLOATER},
+					{"delay": 600, "lane": 4, "kind": SPORECAP},
 					{"delay": 660, "lane": 0, "kind": GLOAMLING},
+					{"delay": 780, "lane": 0, "kind": SPORECAP},
 					{"delay": 780, "lane": 1, "kind": GLOAMLING},
+					{"delay": 900, "lane": 1, "kind": SPORECAP},
 					{"delay": 900, "lane": 2, "kind": GLOAMLING},
+					{"delay": 1020, "lane": 2, "kind": SPORECAP},
 					{"delay": 1020, "lane": 3, "kind": GLOAMLING},
 					{"delay": 1140, "lane": 2, "kind": GLOAM_MOTH},
+					{"delay": 1140, "lane": 3, "kind": SPORECAP},
 					{"delay": 1200, "lane": 3, "kind": GLOAM_MOTH},
 					{"delay": 1320, "lane": 1, "kind": GLOAM_MOTH},
 					{"delay": 1500, "lane": 2, "kind": SKITTER},
@@ -1022,9 +1048,13 @@ static func _level_1_4() -> Dictionary:
 					{"delay": 240, "lane": 3, "kind": BARKBACK},
 					{"delay": 480, "lane": 2, "kind": BLOATER},
 					{"delay": 660, "lane": 0, "kind": BLOATER},
+					{"delay": 780, "lane": 0, "kind": SPORECAP},
 					{"delay": 840, "lane": 2, "kind": GLOAMLING},
+					{"delay": 960, "lane": 2, "kind": SPORECAP},
 					{"delay": 960, "lane": 4, "kind": GLOAMLING},
 					{"delay": 1080, "lane": 2, "kind": BURROWER},
+					{"delay": 1080, "lane": 4, "kind": SPORECAP},
+					{"delay": 1200, "lane": 3, "kind": SPORECAP},
 					{"delay": 1260, "lane": 0, "kind": GLOAM_MOTH},
 					{"delay": 1320, "lane": 1, "kind": GLOAM_MOTH},
 					{"delay": 1380, "lane": 2, "kind": GLOAM_MOTH},
@@ -1048,10 +1078,15 @@ static func _level_1_4() -> Dictionary:
 					{"delay": 660, "lane": 3, "kind": BURROWER},
 					{"delay": 780, "lane": 0, "kind": GLOAMLING},
 					{"delay": 840, "lane": 1, "kind": GLOAMLING},
+					{"delay": 900, "lane": 0, "kind": SPORECAP},
 					{"delay": 900, "lane": 2, "kind": GLOAMLING},
+					{"delay": 960, "lane": 1, "kind": SPORECAP},
 					{"delay": 960, "lane": 3, "kind": GLOAMLING},
+					{"delay": 1020, "lane": 2, "kind": SPORECAP},
 					{"delay": 1020, "lane": 4, "kind": GLOAMLING},
+					{"delay": 1080, "lane": 3, "kind": SPORECAP},
 					{"delay": 1140, "lane": 1, "kind": GLOAM_MOTH},
+					{"delay": 1140, "lane": 4, "kind": SPORECAP},
 					{"delay": 1200, "lane": 2, "kind": GLOAM_MOTH},
 					{"delay": 1260, "lane": 3, "kind": GLOAM_MOTH},
 					{"delay": 1380, "lane": 2, "kind": SKITTER},
@@ -1068,15 +1103,20 @@ static func _level_1_4() -> Dictionary:
 					{"delay": 420, "lane": 0, "kind": BLOATER},
 					{"delay": 540, "lane": 4, "kind": BURROWER},
 					{"delay": 600, "lane": 1, "kind": BURROWER},
+					{"delay": 720, "lane": 1, "kind": SPORECAP},
 					{"delay": 720, "lane": 2, "kind": GLOAMLING},
 					{"delay": 780, "lane": 0, "kind": GLOAMLING},
+					{"delay": 840, "lane": 2, "kind": SPORECAP},
 					{"delay": 840, "lane": 4, "kind": GLOAMLING},
+					{"delay": 900, "lane": 0, "kind": SPORECAP},
 					{"delay": 960, "lane": 1, "kind": GLOAM_MOTH},
+					{"delay": 960, "lane": 4, "kind": SPORECAP},
 					{"delay": 1020, "lane": 2, "kind": GLOAM_MOTH},
 					{"delay": 1080, "lane": 3, "kind": GLOAM_MOTH},
 					{"delay": 1140, "lane": 4, "kind": GLOAM_MOTH},
 					{"delay": 1260, "lane": 2, "kind": SKITTER},
 					{"delay": 1320, "lane": 3, "kind": SKITTER},
+					{"delay": 1380, "lane": 3, "kind": SPORECAP},
 					{"delay": 1440, "lane": 2, "kind": GLOAMLING},
 				],
 			},
@@ -1177,11 +1217,16 @@ static func _level_1_5() -> Dictionary:
 					{"delay": 420, "lane": 2, "kind": BLOATER},
 					{"delay": 600, "lane": 0, "kind": BLOATER},
 					{"delay": 780, "lane": 0, "kind": GLOAMLING},
+					{"delay": 900, "lane": 0, "kind": SPORECAP},
 					{"delay": 900, "lane": 1, "kind": GLOAMLING},
+					{"delay": 1020, "lane": 1, "kind": SPORECAP},
 					{"delay": 1020, "lane": 2, "kind": GLOAMLING},
+					{"delay": 1140, "lane": 2, "kind": SPORECAP},
 					{"delay": 1140, "lane": 3, "kind": GLOAMLING},
+					{"delay": 1260, "lane": 3, "kind": SPORECAP},
 					{"delay": 1260, "lane": 4, "kind": GLOAMLING},
 					{"delay": 1380, "lane": 1, "kind": GLOAM_MOTH},
+					{"delay": 1380, "lane": 4, "kind": SPORECAP},
 					{"delay": 1440, "lane": 2, "kind": GLOAM_MOTH},
 					{"delay": 1500, "lane": 3, "kind": GLOAM_MOTH},
 					{"delay": 1680, "lane": 2, "kind": SKITTER},
@@ -1197,12 +1242,17 @@ static func _level_1_5() -> Dictionary:
 					{"delay": 240, "lane": 3, "kind": BARKBACK},
 					{"delay": 480, "lane": 2, "kind": BLOATER},
 					{"delay": 660, "lane": 4, "kind": BLOATER},
+					{"delay": 780, "lane": 4, "kind": SPORECAP},
 					{"delay": 840, "lane": 0, "kind": BURROWER},
+					{"delay": 960, "lane": 0, "kind": SPORECAP},
 					{"delay": 1020, "lane": 2, "kind": BURROWER},
+					{"delay": 1140, "lane": 2, "kind": SPORECAP},
 					{"delay": 1200, "lane": 1, "kind": GLOAMLING},
 					{"delay": 1260, "lane": 2, "kind": GLOAMLING},
+					{"delay": 1320, "lane": 1, "kind": SPORECAP},
 					{"delay": 1320, "lane": 3, "kind": GLOAMLING},
 					{"delay": 1440, "lane": 0, "kind": GLOAM_MOTH},
+					{"delay": 1440, "lane": 3, "kind": SPORECAP},
 					{"delay": 1500, "lane": 1, "kind": GLOAM_MOTH},
 					{"delay": 1560, "lane": 2, "kind": GLOAM_MOTH},
 					{"delay": 1620, "lane": 3, "kind": GLOAM_MOTH},
@@ -1224,10 +1274,15 @@ static func _level_1_5() -> Dictionary:
 					{"delay": 660, "lane": 1, "kind": BURROWER},
 					{"delay": 720, "lane": 3, "kind": BURROWER},
 					{"delay": 900, "lane": 0, "kind": GLOAMLING},
+					{"delay": 900, "lane": 0, "kind": SPORECAP},
 					{"delay": 960, "lane": 1, "kind": GLOAMLING},
+					{"delay": 960, "lane": 1, "kind": SPORECAP},
 					{"delay": 1020, "lane": 2, "kind": GLOAMLING},
+					{"delay": 1020, "lane": 2, "kind": SPORECAP},
 					{"delay": 1080, "lane": 3, "kind": GLOAMLING},
+					{"delay": 1080, "lane": 3, "kind": SPORECAP},
 					{"delay": 1140, "lane": 4, "kind": GLOAMLING},
+					{"delay": 1140, "lane": 4, "kind": SPORECAP},
 					{"delay": 1260, "lane": 1, "kind": GLOAM_MOTH},
 					{"delay": 1320, "lane": 2, "kind": GLOAM_MOTH},
 					{"delay": 1380, "lane": 3, "kind": GLOAM_MOTH},
@@ -1249,10 +1304,15 @@ static func _level_1_5() -> Dictionary:
 					{"delay": 600, "lane": 4, "kind": BLOATER},
 					{"delay": 720, "lane": 1, "kind": BURROWER},
 					{"delay": 780, "lane": 3, "kind": BURROWER},
+					{"delay": 840, "lane": 1, "kind": SPORECAP},
 					{"delay": 900, "lane": 2, "kind": GLOAMLING},
+					{"delay": 900, "lane": 3, "kind": SPORECAP},
 					{"delay": 960, "lane": 0, "kind": GLOAMLING},
+					{"delay": 1020, "lane": 2, "kind": SPORECAP},
 					{"delay": 1020, "lane": 4, "kind": GLOAMLING},
+					{"delay": 1080, "lane": 0, "kind": SPORECAP},
 					{"delay": 1140, "lane": 0, "kind": GLOAM_MOTH},
+					{"delay": 1140, "lane": 4, "kind": SPORECAP},
 					{"delay": 1200, "lane": 1, "kind": GLOAM_MOTH},
 					{"delay": 1260, "lane": 2, "kind": GLOAM_MOTH},
 					{"delay": 1320, "lane": 3, "kind": GLOAM_MOTH},
@@ -1350,7 +1410,7 @@ static func _level_1_6() -> Dictionary:
 					{"delay": 1680, "lane": 2, "kind": SKITTER},
 				],
 			},
-			{   # 240 s — ends shortly before Dusk
+			{   # 240 s — ends shortly before Dusk; first Sporecaps (Spitter)
 				"start_tick": 14400,
 				"spawns": [
 					{"delay": 0, "lane": 2, "kind": BURROWER},
@@ -1358,11 +1418,16 @@ static func _level_1_6() -> Dictionary:
 					{"delay": 420, "lane": 1, "kind": BLOATER},
 					{"delay": 600, "lane": 3, "kind": BLOATER},
 					{"delay": 780, "lane": 0, "kind": GLOAMLING},
+					{"delay": 900, "lane": 0, "kind": SPORECAP},
 					{"delay": 900, "lane": 1, "kind": GLOAMLING},
+					{"delay": 1020, "lane": 1, "kind": SPORECAP},
 					{"delay": 1020, "lane": 2, "kind": GLOAMLING},
+					{"delay": 1140, "lane": 2, "kind": SPORECAP},
 					{"delay": 1140, "lane": 3, "kind": GLOAMLING},
+					{"delay": 1260, "lane": 3, "kind": SPORECAP},
 					{"delay": 1260, "lane": 4, "kind": GLOAMLING},
 					{"delay": 1380, "lane": 0, "kind": GLOAM_MOTH},
+					{"delay": 1380, "lane": 4, "kind": SPORECAP},
 					{"delay": 1440, "lane": 2, "kind": GLOAM_MOTH},
 					{"delay": 1500, "lane": 4, "kind": GLOAM_MOTH},
 					{"delay": 1560, "lane": 1, "kind": GLOAM_MOTH},
@@ -1381,12 +1446,17 @@ static func _level_1_6() -> Dictionary:
 					{"delay": 600, "lane": 2, "kind": BLOATER},
 					{"delay": 720, "lane": 4, "kind": BLOATER},
 					{"delay": 900, "lane": 1, "kind": BURROWER},
+					{"delay": 1020, "lane": 1, "kind": SPORECAP},
 					{"delay": 1020, "lane": 3, "kind": BURROWER},
+					{"delay": 1140, "lane": 3, "kind": SPORECAP},
 					{"delay": 1200, "lane": 2, "kind": GLOAMLING},
+					{"delay": 1260, "lane": 2, "kind": SPORECAP},
 					{"delay": 1320, "lane": 0, "kind": GLOAMLING},
+					{"delay": 1440, "lane": 0, "kind": SPORECAP},
 					{"delay": 1440, "lane": 4, "kind": GLOAMLING},
 					{"delay": 1500, "lane": 0, "kind": GLOAM_MOTH},
 					{"delay": 1560, "lane": 1, "kind": GLOAM_MOTH},
+					{"delay": 1560, "lane": 4, "kind": SPORECAP},
 					{"delay": 1620, "lane": 2, "kind": GLOAM_MOTH},
 					{"delay": 1680, "lane": 3, "kind": GLOAM_MOTH},
 					{"delay": 1740, "lane": 4, "kind": GLOAM_MOTH},
@@ -1408,10 +1478,15 @@ static func _level_1_6() -> Dictionary:
 					{"delay": 780, "lane": 3, "kind": BURROWER},
 					{"delay": 900, "lane": 0, "kind": GLOAMLING},
 					{"delay": 960, "lane": 1, "kind": GLOAMLING},
+					{"delay": 1020, "lane": 0, "kind": SPORECAP},
 					{"delay": 1020, "lane": 2, "kind": GLOAMLING},
+					{"delay": 1080, "lane": 1, "kind": SPORECAP},
 					{"delay": 1080, "lane": 3, "kind": GLOAMLING},
+					{"delay": 1140, "lane": 2, "kind": SPORECAP},
 					{"delay": 1140, "lane": 4, "kind": GLOAMLING},
+					{"delay": 1200, "lane": 3, "kind": SPORECAP},
 					{"delay": 1260, "lane": 1, "kind": GLOAM_MOTH},
+					{"delay": 1260, "lane": 4, "kind": SPORECAP},
 					{"delay": 1320, "lane": 2, "kind": GLOAM_MOTH},
 					{"delay": 1380, "lane": 3, "kind": GLOAM_MOTH},
 					{"delay": 1500, "lane": 2, "kind": SKITTER},
@@ -1426,15 +1501,20 @@ static func _level_1_6() -> Dictionary:
 					{"delay": 0, "lane": 2, "kind": ROOTBOUND_STAG},
 					{"delay": 300, "lane": 1, "kind": GLOAMLING},
 					{"delay": 420, "lane": 3, "kind": GLOAMLING},
+					{"delay": 480, "lane": 1, "kind": SPORECAP},
 					{"delay": 600, "lane": 0, "kind": GLOAM_MOTH},
+					{"delay": 600, "lane": 3, "kind": SPORECAP},
 					{"delay": 660, "lane": 4, "kind": GLOAM_MOTH},
 					{"delay": 840, "lane": 1, "kind": SKITTER},
 					{"delay": 900, "lane": 3, "kind": SKITTER},
 					{"delay": 1200, "lane": 4, "kind": BLOATER},
+					{"delay": 1320, "lane": 4, "kind": SPORECAP},
 					{"delay": 1440, "lane": 2, "kind": GLOAMLING},
 					{"delay": 1500, "lane": 0, "kind": BURROWER},
 					{"delay": 1620, "lane": 4, "kind": BURROWER},
 					{"delay": 1500, "lane": 3, "kind": CAIRNBACK},
+					{"delay": 1620, "lane": 2, "kind": SPORECAP},
+					{"delay": 1680, "lane": 0, "kind": SPORECAP},
 					{"delay": 1800, "lane": 1, "kind": GLOAMLING},
 					{"delay": 1900, "lane": 3, "kind": GLOAMLING},
 					{"delay": 2100, "lane": 0, "kind": SKITTER},

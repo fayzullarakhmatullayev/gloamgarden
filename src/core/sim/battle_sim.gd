@@ -41,6 +41,7 @@ const EVENT_FLORA_HEALED: StringName = &"flora_healed"        ## Raincall
 const EVENT_ABILITY_USED: StringName = &"ability_used"
 const EVENT_ENEMY_BURROWED: StringName = &"enemy_burrowed"
 const EVENT_ENEMY_SPLIT: StringName = &"enemy_split"          ## Bloater: pending children scheduled
+const EVENT_ENEMY_SPAT: StringName = &"enemy_spat"            ## Spitter: spore glob launched at a flora
 const EVENT_BOSS_TELEGRAPH: StringName = &"boss_telegraph"
 const EVENT_BOSS_CHARGE_STARTED: StringName = &"boss_charge_started"
 const EVENT_BOSS_IMPACT: StringName = &"boss_impact"
@@ -1448,6 +1449,8 @@ func _update_enemies() -> void:
 				enemy.pos_x -= _enemy_move_speed(enemy, enemy.speed)
 			&"charger":
 				_update_charger(enemy)
+			&"spitter":
+				_update_spitter(enemy)
 			_:
 				_update_walker(enemy)
 
@@ -1497,6 +1500,84 @@ func _update_walker(enemy: SimEnemy) -> void:
 			return
 	if target != null and enemy.attack_cooldown <= 0:
 		_enemy_attack(enemy, target)
+
+
+## Spitters (Sporecap): ground creatures that never bite. They walk left until
+## the rightmost non-hazard flora ahead of them in their lane is within
+## `def.attack_range` (and they are on the lawn, x < GRID_COLUMNS * 1000), then
+## stand still and spit every `attack_interval_ticks`. The glob lands
+## immediately; its arc in the view is presentation only. Hazards (Caltrop
+## Creeper) are never targeted, so a spitter may stand on thorns while it spits.
+func _update_spitter(enemy: SimEnemy) -> void:
+	var def: EnemyDef = _enemy_defs.get(enemy.kind, null) as EnemyDef
+	var attack_range: int = maxi(def.attack_range, 0) if def != null else 0
+	var target: SimFlora = _spitter_target(enemy, attack_range)
+	if target == null:
+		enemy.pos_x -= _enemy_move_speed(enemy, enemy.speed)
+		target = _spitter_target(enemy, attack_range)
+	if target != null and enemy.attack_cooldown <= 0:
+		_enemy_spit(enemy, target)
+
+
+## The rightmost living non-hazard flora ahead of (or under) a spitter in its
+## lane that lies within `attack_range` of it, or null. Requires the spitter to
+## be on the lawn already: it walks in from the mist road before it can spit.
+func _spitter_target(enemy: SimEnemy, attack_range: int) -> SimFlora:
+	if attack_range <= 0 or enemy.pos_x >= SimConstants.GRID_COLUMNS * SimConstants.POS_UNITS_PER_COLUMN:
+		return null
+	var best: SimFlora = null
+	for plant in flora:
+		if not plant.alive or plant.lane != enemy.lane:
+			continue
+		if plant.pos_x > enemy.pos_x:
+			continue
+		if enemy.pos_x - plant.pos_x > attack_range:
+			continue
+		var def: FloraDef = _flora_def_of(plant)
+		if def != null and def.behavior == &"hazard":
+			continue
+		if best == null or plant.pos_x > best.pos_x:
+			best = plant
+	return best
+
+
+func _enemy_spit(enemy: SimEnemy, plant: SimFlora) -> void:
+	enemy.attack_cooldown = maxi(enemy.attack_interval_ticks, 1)
+	plant.hp = maxi(plant.hp - enemy.damage, 0)
+	_emit(EVENT_FLORA_HIT, {
+		"flora_id": plant.id,
+		"kind": plant.kind,
+		"lane": plant.lane,
+		"column": plant.column,
+		"x": plant.pos_x,
+		"damage": enemy.damage,
+		"hp": plant.hp,
+		"enemy_id": enemy.id,
+	})
+	_emit(EVENT_ENEMY_SPAT, {
+		"enemy_id": enemy.id,
+		"kind": enemy.kind,
+		"lane": enemy.lane,
+		"x": enemy.pos_x,
+		"flora_id": plant.id,
+		"target_kind": plant.kind,
+		"column": plant.column,
+		"target_x": plant.pos_x,
+		"damage": enemy.damage,
+		"hp": plant.hp,
+	})
+	if plant.hp <= 0:
+		plant.alive = false
+		flora_lost_count += 1
+		_emit(EVENT_FLORA_DIED, {
+			"flora_id": plant.id,
+			"kind": plant.kind,
+			"lane": plant.lane,
+			"column": plant.column,
+			"x": plant.pos_x,
+			"reason": "spat",
+			"enemy_id": enemy.id,
+		})
 
 
 ## Burrower tunnel: passes under the blocker's whole column in one action

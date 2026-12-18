@@ -4,7 +4,7 @@
 
 A premium lane-defense game: cultivate luminous flora to hold back the Gloam in a hand-painted, living storybook garden at dusk. Built in **Godot 4.8** with typed **GDScript**, targeting **Windows / Steam** first.
 
-**Status:** **M2 "Vertical slice" playable build complete (2026-12-18, v0.3.0-m2) + round-4 slice pass (working tree, ahead of the published zip).** The deterministic simulation implements 8 flora, **8 Gloam creatures** (including the Rootbound Stag mini-boss and the Fortified **Cairnback**), terrain effects, the Golden Hour → Dusk → Deep Night cycle, chill, Heartwood abilities (Dawnlance, Raincall), and six Hearthgarden gardens (1-1 … 1-6) ordered along a **day → night ladder**. Before each fight the **pre-battle briefing** gives you **6 empty loadout slots** to fill from the garden's selection and previews every Gloam kind that can appear in that garden; the battle's card bar is those six cards (`1`–`6`). The game has hand-authored SVG character art, a procedural audio director, a responsive HUD, level select, pause/result flow, and local progress saving. All headless checks pass. **The M2 exit gate is not yet passed** — see [Status & what's next](#status--whats-next).
+**Status:** **M2 "Vertical slice" playable build complete (2026-12-18, v0.3.0-m2) + round-4 and round-5 slice passes (working tree, ahead of the published zip).** The deterministic simulation implements 8 flora, **9 Gloam creatures** (including the Rootbound Stag mini-boss, the Fortified **Cairnback** and the Spitter **Sporecap**), terrain effects, the Golden Hour → Dusk → Deep Night cycle, chill, Heartwood abilities (Dawnlance, Raincall), and six Hearthgarden gardens (1-1 … 1-6) ordered along a **day → night ladder**. Before each fight the **pre-battle briefing** gives you **6 empty loadout slots** to fill from the garden's selection and previews every Gloam kind that can appear in that garden; the battle's card bar is those six cards (`1`–`6`). The game has hand-authored SVG character art, a procedural audio director, a responsive HUD, level select, pause/result flow, and local progress saving. All headless checks pass. **The M2 exit gate is not yet passed** — see [Status & what's next](#status--whats-next).
 
 ## Download and play (no install)
 
@@ -17,8 +17,8 @@ It is one self-contained executable (game data embedded — no installer, no God
 - This is an early, **unsigned** playtest build (M2 vertical slice, six gardens). If SmartScreen
   warns, choose **More info → Run anyway**.
 - Note: the published `v0.3.0-m2` zip is the build from commit `58ca652` — it predates the
-  round-4 slice pass (pre-battle briefing, day → night garden order, Cairnback), which is in the
-  repo and will be in the next packaged release.
+  round-4 and round-5 slice passes (pre-battle briefing, day → night garden order, Cairnback,
+  Sporecap), which are in the repo and will be in the next packaged release.
 - To rebuild the zip yourself:
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools\package_release.ps1`
   (needs Godot 4.8 + the 4.8 export templates — the script header has the one-time setup; the
@@ -31,7 +31,7 @@ It is one self-contained executable (game data embedded — no installer, no God
 | [`docs/PLAN.md`](docs/PLAN.md) | Master plan: vision, gameplay, art/audio direction, architecture, scope, roadmap, Steam launch plan, risks |
 | [`docs/RULES_SPEC.md`](docs/RULES_SPEC.md) | Exact simulation rules and tick contract (**v3 — M2 implemented**) |
 | [`docs/ART_BIBLE.md`](docs/ART_BIBLE.md) | Visual/audio north star, palette, shape language, style-frame brief, §11 M2 implementation notes |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decision records (ADR-0001…0022) |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decision records (ADR-0001…0023) |
 | [`docs/CREDITS.md`](docs/CREDITS.md) | Third-party asset and license log (currently: no third-party art/audio/fonts) |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed, verified results, known limitations |
 
@@ -45,7 +45,7 @@ new terminals also have the `godot` / `godot_console` aliases).
 # Play: title screen -> "Enter Hearthgarden" -> choose a garden -> briefing (fill 6 slots) -> battle
 godot --path .
 
-# Run every headless check (import, 173 tests, sim demo, sim bench, greybox bot, slice bot, battle + UI boots)
+# Run every headless check (import, 176 tests, sim demo, sim bench, greybox bot, slice bot, battle + UI boots)
 powershell -ExecutionPolicy Bypass -File tools\check.ps1
 
 # Individual checks
@@ -56,8 +56,8 @@ godot --headless --path . --script res://tools/greybox_demo.gd
 godot --headless --path . --script res://tools/slice_demo.gd
 
 # Visual smoke captures (Movie Maker, writes PNG frames + WAV; needs a display)
-# Modes: menu | levels | briefing | briefing_partial | briefing_filled | play | pause | target | dusk | night | boss | stagger | flyer | cairn | motes | result
-# Optional args: [frames] [level_id]   (play and target default to hearthgarden_1_2; briefing* to 1_3; others use 1_1 / 1_3 / 1_5)
+# Modes: menu | levels | briefing | briefing_partial | briefing_filled | play | pause | target | dusk | night | boss | stagger | flyer | cairn | sporecap | motes | result
+# Optional args: [frames] [level_id]   (play and target default to hearthgarden_1_2; briefing* to 1_3; sporecap to 1_5; others use 1_1 / 1_3 / 1_5)
 New-Item -ItemType Directory -Force .godot\capture | Out-Null
 godot --path . --fixed-fps 30 --write-movie .godot\capture\shot.png -s tools/battle_capture.gd -- play 240 hearthgarden_1_2
 
@@ -82,7 +82,7 @@ spent and a creature reaches the garden steps, the battle is lost.
 0. **Brief yourself.** Each garden opens on the **pre-battle briefing**: six **empty loadout
    slots** on the left, the garden's unlocked selection below them, and a **POSSIBLE GLOAM** panel
    on the right listing every Gloam kind that can appear in that garden's waves — portrait, threat
-   badges (Ground / Air / Armored / Fortified / Burrower / Splitter / Boss) and a one-line answer
+   badges (Ground / Air / Armored / Fortified / Burrower / Splitter / Spitter / Boss) and a one-line answer
    cue. Click a flora in the selection to drop it into the next empty slot; click a filled slot
    (or a chosen flora again) to take it out. **Recommended** (`R`) fills the six with the garden's
    suggested loadout. **Start Battle** (`Enter`) unlocks only when all six slots hold distinct
@@ -132,6 +132,7 @@ Bramble, Lanternbud) cannot touch it; **Dawnlance** also hits flyers.
 | **Gloam Moth** | Flyer (50 HP): ignores blockers, hazards and ponds, never bites. Only Twinbell, Heartroot and Dawnlance can hit it. |
 | **Burrower** | Tunnels once under the first blocker it meets — unless Stone lies directly to that blocker's left. |
 | **Bloater** | Splits into two Gloamlings 0.5 s after dying unless it is chilled at death or killed within 1 s of spawning. |
+| **Sporecap** *(Spitter)* | Slow, rubbery-capped mushroom (200 HP, speed 3, unarmored). Walks in from the mist road, stops **2.2 plots out of melee reach** and spits a 16-damage spore glob every second at the front-most non-hazard flora in its lane — it never bites and ignores Caltrop Creepers as targets (thorns still cut and chill it). Answer: put a **Bramble Bulwark** in front so it soaks the globs, out-range it with **Thistle Slinger**, **Twinbell**, **Cinderbloom** or **Heartroot**, or let a Caltrop Creeper under its feet wear it down. Appears in 1-4, 1-5 and 1-6 (waves 5–8). |
 | **Cairnback** *(Fortified)* | Slow stone-cairn walker (360 HP, armor 7, speed 2, 12 damage per bite). Flat armor 7 turns a Thistle hit of 20 into 13 and a Twinbell petal of 18 into 11 — answer with armor-ignoring **Cinderbloom**, **Heartroot** or **Dawnlance**. Appears in 1-5 and 1-6 (waves 5–8). |
 | **The Rootbound Stag** (mini-boss) | 900 HP, armor 8, immune to chill. Winds up, then charges the lane and flattens the first flora it hits for 500 — then staggers, exposing a golden weak point (×1.5 damage, ignores armor). At half HP it enrages: faster charges and Skitter summons. |
 
@@ -152,9 +153,9 @@ Evening → Midnight**.
 | **1-1 First Light** | Meadow · Morning | 6 — Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom, Frostfern, Twinbell | Dawnlance | Gloamling, Skitter, Barkback, Gloam Moth — learn soil, terrain and Dusk |
 | **1-2 Root and Bramble** | Terrace · High Noon | 7 — the six above + Caltrop Creeper | Dawnlance, Raincall | + Burrowers and Bloaters join the mix |
 | **1-3 The Rootbound Stag** | Grove · Afternoon | 8 — full roster (recommended: Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom, Twinbell, Heartroot) | Dawnlance, Raincall | The six above + The Rootbound Stag, leading the final wave at Deep Night |
-| **1-4 Lilypond Crossing** | Lilypond · Golden Hour | 8 — full roster | Dawnlance, Raincall | Gloamling, Skitter, Barkback, Gloam Moth, Burrower, Bloater — ponds everywhere, Moths and Burrowers together (no Stag, no Cairnback) |
-| **1-5 Ember Orchard** | Orchard · Evening | 8 — full roster | Dawnlance, Raincall | Stag-free swarm garden of the six non-boss kinds + **Cairnbacks** in waves 5–8 |
-| **1-6 Heartwood Midnight** | Heartwood · Midnight | 8 — full roster | Dawnlance, Raincall | All eight Gloam kinds; Cairnbacks in waves 5–8 and the Rootbound Stag leading the final wave |
+| **1-4 Lilypond Crossing** | Lilypond · Golden Hour | 8 — full roster | Dawnlance, Raincall | Gloamling, Skitter, Barkback, Gloam Moth, Burrower, Bloater + **Sporecaps** in waves 5–8 — ponds everywhere, Moths and Burrowers together (no Stag, no Cairnback) |
+| **1-5 Ember Orchard** | Orchard · Evening | 8 — full roster | Dawnlance, Raincall | Stag-free swarm garden of the six non-boss kinds + **Sporecaps** and **Cairnbacks** in waves 5–8 |
+| **1-6 Heartwood Midnight** | Heartwood · Midnight | 8 — full roster | Dawnlance, Raincall | All nine Gloam kinds; Sporecaps and Cairnbacks in waves 5–8 and the Rootbound Stag leading the final wave |
 
 Beating a garden marks it **Held** and records your best time; the result screen offers
 **Next Garden →** (which opens the next garden's briefing). **Retry** keeps the six you chose.
@@ -165,19 +166,19 @@ Progress is stored locally at `user://progress.cfg`.
 - **Shovel (`X`):** uproot a flora to free its plot — no refund, the card keeps recharging.
 - **Retry / Replay** is instant from the pause or result screen.
 
-## M2 verification snapshot (2026-12-18)
+## M2 verification snapshot (2026-12-18, after the round-5 Sporecap pass)
 
 | Check | Result |
 |---|---|
 | Headless import | Exit 0, no errors |
-| Unit tests | **173/173 passed**, 17,470 assertions, 0 failed (includes the new `test_briefing_loadout` suite) |
+| Unit tests | **176/176 passed**, 17,830 assertions, 0 failed (includes the round-5 Sporecap spitter tests) |
 | Sim tick benchmark (80 enemies, 5,000 ticks) | avg 199.3 µs, p99 **262 µs** vs 1,000 µs budget — PASS (run-to-run range roughly 200–210 avg / 260–295 p99) |
 | Sim demo (M0 75 s scripted battle, run twice) | Deterministic: hash `7e8d6adb3b676355` (changed from M0 with v3 rules; lane 1 breached at tick 4224) |
 | Greybox bot playthrough (`greybox_demo.gd`, M1 level, seed 424242) | **VICTORY** at tick 8075 (134.6 s); 4/4 waves; 28/28 felled; 0 Wardstones; hash `5737741cd5b69934` |
-| Slice bot playthrough (`slice_demo.gd`, round-4 slice pass — each garden with its recommended six) | 1-1 **VICTORY** tick 21128 (5:52), kills 65, hash `16630b2e6028e452` · 1-2 **VICTORY** tick 22335 (6:12), kills 84, hash `edc929020c5230fa` · 1-3 **VICTORY** tick 25628 (7:07), kills 104, lost 1, hash `af97749ecc55b32a` · 1-4 **VICTORY** tick 25020 (6:57), kills 115, hash `c6d1e1c95f9c47df` · 1-5 **VICTORY** tick 26100 (7:15), kills 127 (incl. Cairnbacks), hash `ebd744f127db7957` · 1-6 **VICTORY** tick 26640 (7:24), kills 128, lost 1, hash `40ea7b2f6b4d9cd9` |
+| Slice bot playthrough (`slice_demo.gd`, round-5 slice pass — each garden with its recommended six) | 1-1 **VICTORY** tick 21128 (5:52), kills 65, hash `16630b2e6028e452` · 1-2 **VICTORY** tick 22335 (6:12), kills 84, hash `edc929020c5230fa` · 1-3 **VICTORY** tick 25628 (7:07), kills 104, lost 1, hash `af97749ecc55b32a` · 1-4 **VICTORY** tick 25020 (6:57), kills 134 (incl. 19 Sporecaps), hash `4ee44542c00ce362` · 1-5 **VICTORY** tick 26100 (7:15), kills 147 (incl. Sporecaps + Cairnbacks), lost 2 to spore globs, hash `0f6579f2eb23b0e6` · 1-6 **VICTORY** tick 26619 (7:23), kills 146, lost 1 (Stag stampede), hash `98a7e57164fafcd3` |
 | Battle scene headless boot (`--quit-after 150`) | Exit 0, no script errors (one engine ObjectDB-leak notice at exit) |
 | Briefing / level select / main menu headless boot (`--quit-after 40`) | Exit 0, no script errors (part of `tools/check.ps1`) |
-| Visual smoke captures (Movie Maker, 1280×720, scripted) | Main menu (cartoon cast line: 8 flora + 8 Gloam incl. Cairnback), level select (3×2 grid with time-of-day chips, "CHOOSE 6 FROM 6/7/8" pools, wave-derived Gloam portraits, "Choose Loadout →"), **pre-battle briefing** — empty 1-1 / 1-3 / 1-6 (six empty slots, selection grid, "POSSIBLE GLOAM" with 8 rows in compact layout on 1-6), partial picks on 1-4 (4 of 6 filled, chosen cards gold, unchosen "+ Add to loadout"), Recommended-filled 1-3 (all six filled, Start Battle gold/ready) — 1-3 Afternoon (bright blue-sky grove) and 1-4 Golden Hour (warm amber ponds) battles with the 6-card bar on `1`–`6`, 1-5 `cairn` mode (Cairnback stone walker entering the lawn), first Gloam Moth (`flyer` mode), Lumen stars (`motes` mode), pause, Dawnlance targeting/firing, Dusk, Deep Night, Stag telegraph/charge, stagger weak point, victory overlay — inspected and rendering correctly. Floating numbers render top-most on dark ink pills (`-150` Dawnlance and `-20` hit captures inspected) |
+| Visual smoke captures (Movie Maker, 1280×720, scripted) | Main menu (cartoon cast line: 8 flora + 9 Gloam incl. Sporecap and Cairnback; blurb "Eight flora. Nine Gloam creatures."), level select (3×2 grid with time-of-day chips, "CHOOSE 6 FROM 6/7/8" pools, wave-derived Gloam portraits, "Choose Loadout →"), **pre-battle briefing** — empty 1-1 / 1-3 / 1-6 (six empty slots, selection grid, "POSSIBLE GLOAM" with 9 rows in the 64 px tight layout on 1-6; Sporecap row with Ground + Spitter chips and a 2-line cue), partial picks on 1-4 (4 of 6 filled, chosen cards gold, unchosen "+ Add to loadout"), Recommended-filled 1-3 (all six filled, Start Battle gold/ready) — 1-3 Afternoon (bright blue-sky grove) and 1-4 Golden Hour (warm amber ponds) battles with the 6-card bar on `1`–`6`, 1-5 `cairn` mode (Cairnback stone walker entering the lawn), 1-5 `sporecap` mode (Sporecap at standoff in lane 1 with its lime spore glob, droplet trail and `-16` popup on the Bramble Bulwark it hits), first Gloam Moth (`flyer` mode), Lumen stars (`motes` mode), pause, Dawnlance targeting/firing, Dusk, Deep Night, Stag telegraph/charge, stagger weak point, victory overlay — inspected and rendering correctly. Floating numbers render top-most on dark ink pills (`-150` Dawnlance and `-20` hit captures inspected) |
 
 ## Controls (current input map)
 
@@ -209,8 +210,8 @@ src/
     settings/              SettingsStore (validated ConfigFile persistence)
     settings.gd            Settings autoload (load, auto-save, audio bus application)
   content/                 FloraDef, EnemyDef (incl. toughness/damage taxonomy + answer cues), M1Catalog (legacy greybox),
-                           M2Catalog (8 flora, 8 enemies, 2 abilities, 6 gardens with card_pool + recommended six, loadout validation)
-  assets/art/              16 hand-authored SVG character sprites (8 flora_*.svg, 8 enemy_*.svg incl. enemy_cairnback.svg)
+                           M2Catalog (8 flora, 9 enemies, 2 abilities, 6 gardens with card_pool + recommended six, loadout validation)
+  assets/art/              17 hand-authored SVG character sprites (8 flora_*.svg, 9 enemy_*.svg incl. enemy_sporecap.svg, enemy_cairnback.svg)
   battle/                  battle.tscn + battle.gd (controller), battle_view.gd, battle_hud.gd, card_button.gd, art_library.gd,
                            placeholder_art.gd, battle_layout.gd, battle_launch.gd
   audio/                   sfx_director.gd (Sfx autoload, procedural PCM synth), audio.gd (null-safe static bridge)
@@ -236,8 +237,8 @@ tools/
   setup_input_map.gd       Regenerates [input] actions in project.godot
   package_release.ps1      Exports the Windows preset and zips the playable build into dist\ (see "Download and play")
   release/                 Text files bundled in the download: HOW TO PLAY.txt, CREDITS.txt, Godot-License.txt
-docs/                      PLAN, RULES_SPEC (v3), ART_BIBLE (v0.2), DECISIONS (ADR-0001…0022), CREDITS
-.github/workflows/ci.yml   Headless CI on Windows (import, 173 tests, sim demo/bench, greybox + slice bots)
+docs/                      PLAN, RULES_SPEC (v3), ART_BIBLE (v0.2), DECISIONS (ADR-0001…0023), CREDITS
+.github/workflows/ci.yml   Headless CI on Windows (import, 176 tests, sim demo/bench, greybox + slice bots)
 ```
 
 ## Status & what's next
@@ -245,7 +246,7 @@ docs/                      PLAN, RULES_SPEC (v3), ART_BIBLE (v0.2), DECISIONS (A
 **Done in M2 (technical build):** the full slice loop — title → garden select → **briefing**
 (fill 6 empty loadout slots from the garden's selection, review the Possible Gloam) → six gardens
 → victory result with best time and Next Garden — on the v3 deterministic sim, with illustrated
-sprites, procedural audio, HUD, pause, progress saving, slice bot proofs, and 173 passing tests.
+sprites, procedural audio, HUD, pause, progress saving, slice bot proofs, and 176 passing tests.
 A playable Windows x64 build is exported and published as a GitHub Release zip (see
 [Download and play](#download-and-play-no-install)).
 
@@ -255,12 +256,26 @@ A playable Windows x64 build is exported and published as a GitHub Release zip (
   slots are filled; the chosen six become the battle card bar on `1`–`6` and are hashed by the
   sim. Next Garden returns to the briefing; Retry keeps your six.
 - **Enemy preview** generated from each garden's wave data: portrait, threat badges (Ground / Air
-  / Armored / Fortified / Burrower / Splitter / Boss) and a one-line answer cue per Gloam kind.
+  / Armored / Fortified / Burrower / Splitter / Spitter / Boss) and a one-line answer cue per Gloam kind.
 - **Day → night ladder:** 1-3 is now Afternoon (bright grove), 1-4 Golden Hour (amber ponds).
 - **Roster variety begun:** `EnemyDef` toughness/damage/movement taxonomy; new Fortified enemy
   **Cairnback** (360 HP, armor 7) in 1-5 and 1-6 with its own cartoon sprite.
 - Re-pinned SliceBot baselines for the recommended six (all six gardens still won). Details:
   `docs/PLAN.md` §6.0, `docs/DECISIONS.md` ADR-0022, `CHANGELOG.md` [Unreleased].
+
+**Round-5 slice pass (built 2026-12-18, in the repo):**
+- **Spitter class:** new `spitter` behaviour in `battle_sim.gd` (additive; `SIM_VERSION` stays 3,
+  1-1 … 1-3 baselines unchanged) — a ground Gloam that walks in from the mist road, stops 2.2
+  plots out of melee reach and spits at the front-most non-hazard flora in its lane; never bites;
+  hazards are ignored as targets but still damage and chill it. New `enemy_spat` event and
+  `flora_died` reason `"spat"`; new `enemy_spit` procedural sound.
+- **Sporecap** — first **Spitter** Gloam (`&"sporecap"`, Tough × Spit × Ground): 200 HP, speed 3,
+  16 damage every second, armor 0, range 2200; 19 / 20 / 20 spawns in waves 5–8 of 1-4 / 1-5 /
+  1-6 (paired behind a same-lane shield); 17th cartoon sprite `enemy_sporecap.svg`; title cast row
+  now shows 9 Gloam; briefing adds the **Spitter** chip and a 64 px tight row layout for 1-6's
+  nine enemy rows; new `sporecap` capture mode (1-5).
+- Re-pinned SliceBot baselines for 1-4 / 1-5 / 1-6 (all six gardens still won; 176 tests).
+  Details: `docs/PLAN.md` §6.0, `docs/DECISIONS.md` ADR-0023, `CHANGELOG.md` [Unreleased].
 
 **Not done yet / open:**
 - **The M2 gate (`PLAN.md` §6.1) is open:** no human or external playtests yet (fun, first-time
@@ -274,9 +289,10 @@ A playable Windows x64 build is exported and published as a GitHub Release zip (
   (windowed/fullscreen), rebind UI, full gamepad mapping, a macOS/Linux export, and the Steam stub.
 - Git: `main` is pushed on GitHub and CI runs from `.github/workflows/ci.yml`.
 - **Still open from the round-4 direction:** more roster entries across the §2.6 toughness ×
-  damage matrix (a Spitter/Disruptor Gloam, more flora delivery types), a human playtest of the
-  new briefing flow, and a rebuilt public release that includes the round-4 pass (the published
-  `v0.3.0-m2` zip predates it). Details: `docs/PLAN.md` §2.6, §2.9–2.10, §10 item 6 and ADR-0022.
+  damage matrix (a Disruptor Gloam, more flora delivery types), a human playtest of the new
+  briefing flow, and a rebuilt public release that includes the round-4 and round-5 passes (the
+  published `v0.3.0-m2` zip predates both). Details: `docs/PLAN.md` §2.6, §2.9–2.10, §10 items
+  6–7 and ADR-0022/0023.
 
 ## Roadmap in one line
 

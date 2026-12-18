@@ -86,7 +86,7 @@ a damage band and a delivery type from the taxonomy in §2.6.
 
 Full roster adds: multi-lane artillery, air-only defense, a Lumen-based shield, a berserker that grows when allies fall, a dusk-blooming sniper, and terrain specialists for pond/shade/high ground. Each biome introduces 2–3 new flora and 1–2 enemies, then remixes them.
 
-### 2.5 The Gloam (launch target: 15 enemies + 5 bosses · vertical slice: 7 + 1 mini-boss)
+### 2.5 The Gloam (launch target: 15 enemies + 5 bosses · vertical slice: 8 + 1 mini-boss)
 
 | Enemy (slice) | Threat / answer |
 |---|---|
@@ -97,9 +97,10 @@ Full roster adds: multi-lane artillery, air-only defense, a Lumen-based shield, 
 | **Burrower** | Tunnels under the first blocker; punishes over-reliance on walls |
 | **Bloater** | Splits into two Gloamlings shortly after death unless chilled or finished quickly |
 | **Cairnback** (Fortified, added in the round-4 slice pass) | Slow stone-cairn walker, 360 HP and **armor 7**: thistles and Twinbell petals barely scratch it — answer with armor-ignoring Cinderbloom, Heartroot or Dawnlance. Appears in 1-5 and 1-6 |
+| **Sporecap** (Spitter, added in the round-5 slice pass) | Slow, rubbery-capped mushroom (Tough: 200 HP, unarmored) that stops **2200 units (2.2 plots) out of melee reach** and lobs 16-damage spore globs every second at the rightmost non-hazard flora in its lane — it never bites and won't waste globs on a Caltrop Creeper. Answer: wall with Bramble Bulwark so it soaks the globs, out-range it with Thistle/Twinbell/Cinderbloom/Heartroot, or let a Caltrop Creeper under its feet cut it down. Appears in 1-4, 1-5 and 1-6 |
 | **The Rootbound Stag** (mini-boss) | Lane-charging boss with two phases; telegraphed charge, summons Skitters, weak point exposed after impact |
 
-Full roster adds: shield-bearers, healers, ranged spitters, enemies that extinguish Lumen, terrain corruptors, and one multi-phase boss per biome. Every Gloam is built from a **toughness class × damage class × movement type** (§2.6) — the slice already spans Light to Boss and Bite to Siege.
+Full roster adds: shield-bearers, healers, enemies that extinguish Lumen, terrain corruptors, and one multi-phase boss per biome. Every Gloam is built from a **toughness class × damage class × movement type** (§2.6) — the slice already spans Light to Boss and Bite to Siege and Spit.
 
 ### 2.6 Toughness and damage variety (flora and Gloam)
 
@@ -115,16 +116,18 @@ archetype has at least two answers in the full roster (one cheap common answer, 
 |---|---|---|---|
 | **Light (swarm)** | 40–80 | 0 | Gloam Moth (50 HP, air), Skitter (60 HP, fast) |
 | **Standard** | 100–160 | 0–2 | Gloamling (100), Bloater (130), Burrower (140) |
-| **Tough** | 180–300 | 3–5 | Barkback (220 HP, armor 5) |
+| **Tough** | 180–300 | 3–5 | Barkback (220 HP, armor 5), **Sporecap** (200 HP, armor 0, Spitter — in 1-4, 1-5 and 1-6) |
 | **Fortified** | 320–450 | 6–9, or damage caps / shields | **Cairnback** (360 HP, armor 7, 12 bite, slow ground walker — in 1-5 and 1-6); planned shield-bearers and spore-armoured packs (biomes 2–4) |
 | **Boss** | 800+ | armor + weak points + phases | Rootbound Stag (900 HP, armor 8, ×1.5 stagger weak point) |
 
 **Gloam damage classes (how a Gloam threatens your defence):** **Bite** — steady low melee damage
 (slice: 6–14 per hit); **Rending** — bonus damage to flora, destroys walls quickly; **Siege** —
 huge burst against one blocker (slice: the Stag's 500-damage charge); **Spitter** — ranged, attacks
-flora from a distance (full game); **Disruptor** — extinguishes Lumen, corrupts terrain or buffs
-allies (full game); **Tunneller** — bypasses the first blocker (Burrower). A Gloam is described by
-all three axes, e.g. "Tough Rending ground" (Barkback) or "Light Bite air" (Gloam Moth).
+flora from a distance (slice: **Sporecap**, 16 damage every 60 ticks from 2200 units — hits the
+front non-hazard flora in its lane, never bites); **Disruptor** — extinguishes Lumen, corrupts
+terrain or buffs allies (full game); **Tunneller** — bypasses the first blocker (Burrower). A Gloam
+is described by all three axes, e.g. "Tough Rending ground" (Barkback), "Tough Spit ground"
+(Sporecap) or "Light Bite air" (Gloam Moth).
 
 **Flora damage bands and delivery (target roster: 20 flora):**
 
@@ -141,12 +144,14 @@ Launch target: every toughness class has a Chip answer, a Standard/Heavy answer 
 armor-ignoring answer; each biome adds 2–3 flora and 1–2 Gloam with a class combination not seen
 before, then remixes the earlier ones with fresh terrain and time of day.
 
-**Slice status (round-4 slice pass, 2026-12-18):** the taxonomy is live in code — `EnemyDef` exposes
+**Slice status (round-5 slice pass, 2026-12-18):** the taxonomy is live in code — `EnemyDef` exposes
 `toughness_class()`, `damage_class()`, `movement_type()`, `threat_badges()` and
 `default_answer_cue()`, and the briefing's enemy preview is generated from the wave data. The
-**Fortified** class entered the slice with the **Cairnback** (1-5, 1-6). Still to come from this
-section: a Spitter/Disruptor Gloam and additional flora across the delivery types; the rest of the
-20 flora / 15 enemies + 5 bosses roster is M3 work.
+**Fortified** class entered the slice with the **Cairnback** (1-5, 1-6, round-4 pass). The
+**Spitter** damage class entered with the **Sporecap** (Tough × Spit × Ground, 1-4, 1-5 and 1-6,
+round-5 pass) — the first Gloam that attacks flora at range instead of walking into them. Still to
+come from this section: a **Disruptor** Gloam and additional flora across the delivery types; the
+rest of the 20 flora / 15 enemies + 5 bosses roster is M3 work.
 
 ### 2.7 Heartwood abilities (launch 3 · slice 2)
 
@@ -222,7 +227,7 @@ they are about to face. The briefing screen sits between garden select and the b
 - **Enemy preview — which Gloam can appear in this particular garden.** The briefing lists
   every Gloam kind that can appear in this level, built from the level's wave data (not a
   hand-maintained list): portrait, name, and threat badges — Ground / Air (with the golden wing
-  mark) / Armored / Burrower / Splitter / Boss — plus a one-line answer cue ("Armored — lobbed
+  mark) / Armored / Fortified / Burrower / Splitter / Spitter / Boss — plus a one-line answer cue ("Armored — lobbed
   or armor-ignoring flora"; "Air — wing-marked flora"). This is the information the 6-slot
   loadout is built against: if a Gloam Moth is listed, Twinbell or Heartroot earn a slot; if
   Burrowers are listed, Stone or a second wall line matters.
@@ -235,7 +240,7 @@ they are about to face. The briefing screen sits between garden select and the b
   Battle" enabled only when `M2Catalog.loadout_rejection(level_id, chosen)` is `&""` (six distinct
   pool flora). The right panel lists `M2Catalog.enemy_preview(level_id)` — every Gloam kind present
   in the level's waves, in roster order, with portrait, threat badges (Ground / Air / Armored /
-  Fortified / Burrower / Splitter / Boss) and a one-line answer cue from `EnemyDef.answer_cue`.
+  Fortified / Burrower / Splitter / Spitter / Boss) and a one-line answer cue from `EnemyDef.answer_cue`.
   The chosen six travel through `BattleLaunch.launch(id, chosen)` into the level config and the
   sim (`sim.loadout`, hashed by the state hash), and the battle's card bar is those six on `1`–`6`.
   Each garden carries `default_loadout()` (recommended six) and `card_pool`: 1-1 daylight six
@@ -456,6 +461,7 @@ Multiplayer/co-op/PvP · mobile · console ports · mod SDK · 3D · voice actin
 - **2026-12-18 — Public Windows build published on GitHub Releases (v0.3.0-m2).** `export_presets.cfg` ("Windows Desktop": x86_64, one `Gloamgarden.exe` with the PCK embedded, `tests/*` and `tools/*` excluded) and `tools/package_release.ps1` (headless import → `--export-release` → zip with `tools/release/HOW TO PLAY.txt`, `CREDITS.txt` and `Godot-License.txt`, the engine's full `COPYRIGHT.txt`). Output: `Gloamgarden.exe` 105.3 MB with the Gloamgarden icon and version 0.3.0.0 stamped; `dist/Gloamgarden-v0.3.0-m2-windows-x64.zip` 36.6 MB attached to GitHub Release `v0.3.0-m2`. Verified: the zip extracts to an empty folder, the exe boots headlessly and renders the main menu (Movie Maker, Intel UHD 770); the only exit message is the known ObjectDB-leak notice. The exe is unsigned (SmartScreen "More info → Run anyway"); a clean-machine "never had Godot" run is still pending. No game code, sim rules or baselines changed (165 tests / 16,543 assertions).
 - **2026-12-18 — Playtest round 4 direction recorded in the plan (not yet implemented).** Owner direction: (a) the campaign follows a logical time-of-day continuation — daytime levels first, then golden hour, dusk, night and so on (§2.9; the biome table now has a Time-of-day column; the slice's current labels — 1-3 Golden Hour before 1-4 Afternoon — are out of order and will be reordered); (b) before each fight the player starts with **6 empty loadout slots** and fills them from a selection of unlocked flora (§2.10); (c) the pre-battle screen shows the **possible enemies for that particular level**, generated from the level's wave data, with threat badges; (d) the roster needs wide variety of flora and Gloam with different toughness ("hardness") and damage classes — taxonomy added in §2.6 (Gloam toughness Light → Boss; damage classes Bite / Rending / Siege / Spitter / Disruptor / Tunneller; flora damage bands Chip / Standard / Heavy / Siege and delivery tags), target 20 flora / 15 enemies + 5 bosses; each biome introduces new class combinations. No code or data changed in this round; implementing (a)–(c) plus the first new roster entries is the first item of the next slice pass.
 - **2026-12-18 — Round-4 slice pass implemented: briefing, enemy preview, day → night ladder, Fortified Cairnback.** (a) **Pre-battle briefing** (`src/ui/briefing.tscn/.gd`): six empty slots (all start empty on every visit), a selection grid of the garden's unlocked `card_pool`, "Recommended" auto-fill (`R`), Start Battle enabled only when all six slots hold distinct pool flora, Enter to start / Esc back, a footer hint that explains refusals ("All 6 slots are full…", "Fill all 6 slots…"), hover tooltips with full stats. Each garden now carries `card_pool` and a 6-card `default_loadout()`: 1-1 pool = the daylight six; 1-2 pool = those six + Caltrop Creeper; 1-3…1-6 pool = all 8 with the core six recommended (Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom, Twinbell, Heartroot). `M2Catalog.loadout_rejection / resolve_loadout / level_pool / default_loadout` validate a choice; `BattleLaunch.launch(id, chosen)` carries it; `battle.gd` passes it as `level_cfg["loadout"]` into `BattleSim` (the loadout was already hashed), so the battle's card bar is exactly the chosen six on hotkeys `1`–`6`. Retry keeps the six; Next Garden returns to the briefing. (b) **Enemy preview** from wave data: `M2Catalog.enemy_kinds_for / enemy_preview(level_id)` lists every Gloam kind present in the level's waves in roster order — portrait medal, wing badge for flyers, name, threat badge chips (Boss / Air / Ground / Fortified / Armored / Burrower / Splitter) and a one-line answer cue. New `EnemyDef` taxonomy helpers: `toughness_class()`, `damage_class()`, `movement_type()`, `threat_badges()`, `default_answer_cue()`, plus an authored `answer_cue` on all 8 enemies. The right-hand "POSSIBLE GLOAM" panel shrinks to a compact row layout at 8 kinds so every garden fits. Level select cards show pools ("CHOOSE 6 FROM 6/7/8"), the wave-derived enemy kinds and a "Choose Loadout →" footer that now opens the briefing. (c) **Day → night ladder:** 1-3 is now **Afternoon** (`grove_afternoon` — the bright blue-sky grove palette) and 1-4 **Golden Hour** (`pond_golden` — the warm amber pond palette); the ladder reads Morning → High Noon → Afternoon → Golden Hour → Evening → Midnight. (d) **Cairnback** (Fortified): 360 HP, armor 7, speed 2, 12 bite damage every 40 ticks, slow stone-cairn walker with `answer_cue` "Fortified — thistles barely scratch it. Cinderbloom, Heartroot or Dawnlance ignore its armor."; new cartoon sprite `src/assets/art/enemy_cairnback.svg` (16th SVG), on the title cast row too; added to waves in 1-5 (waves 5–8) and 1-6 (waves 5–8). (e) **Baselines** with the recommended six (`slice_demo.gd`, all VICTORY): 1-1 tick 21128 kills 65 lost 0 `16630b2e6028e452` · 1-2 tick 22335 kills 84 lost 0 `edc929020c5230fa` · 1-3 tick 25628 kills 104 lost 1 `af97749ecc55b32a` · 1-4 tick 25020 kills 115 lost 0 `c6d1e1c95f9c47df` · 1-5 tick 26100 kills 127 lost 0 `ebd744f127db7957` · 1-6 tick 26640 kills 128 lost 1 `40ea7b2f6b4d9cd9`; M1 demo `7e8d6adb3b676355` and greybox `5737741cd5b69934` unchanged. **173 tests / 17,470 assertions pass** (new suite `test_briefing_loadout.gd`: slots/pools/rejection/resolution, wave-driven preview order, taxonomy rows for all 8 enemies, ladder labels & palettes, BattleLaunch hand-off, sim loadout + hash + custom-loadout victory; `test_m2_content.gd` updated for 8 enemies, Cairnback, pools and new baselines). `tools/check.ps1` now also boots the briefing, level-select and main-menu scenes headless. Visual captures inspected: briefing empty (1-1, 1-3, 1-6), partial picks (1-4), Recommended-filled (1-3), level select with new pools/previews, title cast row with Cairnback, 1-3 afternoon and 1-4 golden-hour battles with the 6-card bar, new `cairn` capture mode (Cairnback in 1-5). The published `v0.3.0-m2` zip predates this pass. **Still to do from the round-4 direction:** a Spitter/Disruptor Gloam and more flora delivery types, and a human playtest of the new briefing flow.
+- **2026-12-18 — Round-5 slice pass implemented: Sporecap, the first Spitter-class Gloam.** (a) **Sim** (`SIM_VERSION` stays 3; the new behaviour is additive and 1-1…1-3 are untouched): new `"spitter"` behaviour in `battle_sim.gd`. A Spitter must be on the lawn (`pos_x < 9000`); it picks the rightmost living non-hazard flora in its lane at or ahead of it within `attack_range` and, when that target is in range, stops walking and spits every `attack_interval_ticks` for `damage` (applied instantly to the plant's HP). It never bites, never targets ground hazards (so a Caltrop Creeper is ignored as a target but still damages and chills it), and a plant killed by a glob is recorded in `flora_lost_count` with `flora_died.reason = "spat"` (and `enemy_id`). New `enemy_spat` event (`enemy_id, kind, lane, x, flora_id, target_kind, column, target_x, damage, hp`) plus the existing `flora_hit`; new `enemy_spit` SFX cue. `EnemyDef.attack_range`, `damage_class() == &"spit"`, `threat_badges()` appends `"Spitter"`, default answer cue added. (b) **Content:** **Sporecap** (`sporecap`) — Tough × Spit × Ground, 200 HP, speed 3, 16 damage every 60 ticks, armor 0, range 2200 (2.2 plots); badges `["Ground", "Spitter"]`; answer cue "Stops out of reach and spits at your front flora — wall up; out-range it with shooters. Caltrops cut it too." Paired 120–180 ticks behind a same-lane shield so the wall soaks the globs: 19 spawns in 1-4 (waves 5–8), 20 in 1-5 (waves 5–8), 20 in 1-6 (waves 5–8 — first Sporecaps in wave 5 of every garden that has them). (c) **Presentation:** new cartoon sprite `src/assets/art/enemy_sporecap.svg` (17th SVG; height 110 in `ArtLibrary`), title cast row now shows nine Gloam and the blurb reads "Nine Gloam creatures"; battle view draws the arcing lime spore glob with a droplet trail and splat ring, a small rear-back on the throw, a "Slimed!" float on a spat-down plant, and the `enemy_spit` squelch; briefing `EnemyRow` adds the Spitter badge colour and a tight layout (rows 64 px when a garden previews 9 kinds, so 1-6's nine rows fit). (d) **Baselines** (`slice_demo.gd`, all VICTORY, recommended six): 1-1 tick 21128 kills 65 lost 0 `16630b2e6028e452` · 1-2 tick 22335 kills 84 lost 0 `edc929020c5230fa` · 1-3 tick 25628 kills 104 lost 1 `af97749ecc55b32a` (all three unchanged) · 1-4 tick 25020 kills 134 lost 0 `4ee44542c00ce362` · 1-5 tick 26100 kills 147 lost 2 `0f6579f2eb23b0e6` · 1-6 tick 26619 kills 146 lost 1 `98a7e57164fafcd3`; M1 demo `7e8d6adb3b676355` and greybox `5737741cd5b69934` unchanged. **176 tests / 17,830 assertions pass** (new Sporecap suite in `test_m2_enemies.gd`: standoff + target choice + glob cadence + wall kill + `"spat"` reason + retarget, no spitting from the mist road and never biting the edge wall, Caltrop ignored as a target but still cutting it; `test_m2_content.gd` and `test_briefing_loadout.gd` updated for 9 enemies, the Spitter taxonomy and new baselines; `test_m2_integration.gd` expects `enemy_spit`). New `sporecap` capture mode (1-5) shows the glob in flight. `tools/check.ps1` green. The published `v0.3.0-m2` zip predates this pass. **Still to do from this direction:** a Disruptor Gloam and more flora delivery types, and a human playtest of the briefing flow.
 
 ### 6.1 Vertical-slice gate (M2 exit criteria)
 
@@ -552,7 +558,7 @@ judged by humans with the build in hand.
 - **Logical level progression by time of day** — daytime levels first, then golden hour, dusk,
   night and so on in one direction (owner direction, 2026-12-18; §2.9 — **built**: the six gardens now run Morning → High Noon → Afternoon → Golden Hour → Evening → Midnight).
 - **Roster variety across toughness and damage classes** for both flora and Gloam (owner
-  direction, 2026-12-18; §2.6 — taxonomy live in `EnemyDef` and the briefing preview; Fortified **Cairnback** added to the slice; full roster is M3 work).
+  direction, 2026-12-18; §2.6 — taxonomy live in `EnemyDef` and the briefing preview; Fortified **Cairnback** added to the slice in the round-4 pass and Spitter **Sporecap** in the round-5 pass; full roster is M3 work).
 
 ### Open — your call (sensible defaults in bold)
 
@@ -600,7 +606,13 @@ Produce the approved style frame, build biome 1 levels, full juice/VFX/audio pas
    - ~~Reorder the six gardens' time of day onto the day → night ladder.~~ Done — 1-3 Afternoon (`grove_afternoon`), 1-4 Golden Hour (`pond_golden`).
    - ~~Tests and baselines re-pinned for the 6-card loadouts.~~ Done — 173 tests / 17,470 assertions; `slice_demo.gd` wins all six; `tools/check.ps1` boots the UI scenes too.
    - ~~Begin widening the roster across toughness and damage classes: the Fortified class.~~ Done — **Cairnback** (360 HP, armor 7) in 1-5 and 1-6, sprite `enemy_cairnback.svg`.
-   - **Still open:** a **Spitter/Disruptor** Gloam and further flora delivery types per §2.6; a human playtest of the new briefing flow (is choosing six from eight fun, or does 1-1/1-2 need teaching copy?); rebuild/re-upload the public release so it includes this pass.
+   - **Still open:** a **Disruptor** Gloam and further flora delivery types per §2.6; a human playtest of the new briefing flow (is choosing six from eight fun, or does 1-1/1-2 need teaching copy?); rebuild/re-upload the public release so it includes this pass.
+7. **Round-5 slice pass (2026-12-18): the Spitter class — done.**
+   - ~~Spitter behaviour in the sim: stops out of melee reach and spits at the front non-hazard flora in its lane; never bites; hazards ignored as targets but still hurt it.~~ Done — `"spitter"` behaviour in `battle_sim.gd` (`_update_spitter`, `_spitter_target`, `_enemy_spit`), `EVENT_ENEMY_SPAT`, `flora_died.reason = "spat"`.
+   - ~~Sporecap content entry: Tough × Spit × Ground, 200 HP, range 2200, 16 damage / 60 ticks, armor 0; placed in 1-4, 1-5 and 1-6 waves 5–8.~~ Done — `M2Catalog.SPORECAP` (19 / 20 / 20 spawns), `EnemyDef.attack_range`, `"Spitter"` badge and answer cue.
+   - ~~Presentation: sprite, height, cast row, spore-glob VFX, SFX, briefing badge + tight row layout for 9-kind previews.~~ Done — `enemy_sporecap.svg`, `enemy_spit`, `battle_view.gd` `_draw_spits`, `briefing.gd` `EnemyRow` 64 px tight layout.
+   - ~~Tests and baselines re-pinned.~~ Done — 176 tests / 17,830 assertions; 1-4 `4ee44542c00ce362`, 1-5 `0f6579f2eb23b0e6`, 1-6 `98a7e57164fafcd3`; `tools/check.ps1` green.
+   - **Still open:** a **Disruptor** Gloam and further flora delivery types per §2.6; human playtest of the briefing; rebuild/re-upload the public release (`v0.3.0-m2` zip predates the round-4 and round-5 passes).
 
 ---
 

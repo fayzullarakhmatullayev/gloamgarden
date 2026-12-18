@@ -16,6 +16,11 @@ document disagree, that is a bug: fix one and record the change in `docs/DECISIO
 > and summons); pending children (splits, summons); Heartwood abilities (`dawnlance`, `raincall`);
 > new events; extended state hash. M1 configs (no terrain rows, no dusk, no abilities) behave as
 > before, except that projectile-armed flora now respect `BASE_TARGET_RANGE` (§5.5).
+>
+> **Addendum (round-5 slice pass, 2026-12-18):** a sixth M2 enemy behaviour, `spitter` (§5.11,
+> Sporecap), with `EnemyDef.attack_range`, the `enemy_spat` event and the `"spat"` `flora_died`
+> reason. The change is additive — no existing level, definition, RNG draw order or hash field
+> changed — so `SIM_VERSION` stays **3** and the 1-1 … 1-3 baselines are unchanged.
 
 ---
 
@@ -211,8 +216,9 @@ At spawn the enemy copies `behavior` and `flying` from its `EnemyDef` (when one 
      and the terrain at `(lane, x_to_grid_column(pos_x))` is `SHADE`, heal `+1 HP` (capped at
      `max_hp`). The check uses the position at the start of this enemy's update;
    - **act by behavior:** a `flyer` always moves left by its effective speed (§5.10) and never
-     engages or bites; a `charger` runs its state machine (§5.10); every other enemy is a ground
-     walker (§5.3, §5.9);
+     engages or bites; a `charger` runs its state machine (§5.10); a `spitter` stops out of melee
+     reach and spits at the front flora in its lane (§5.11); every other enemy is a ground walker
+     (§5.3, §5.9);
    - if `chill_ticks_left > 0`, decrement it by 1 (so a chill applied during the flora phase of
      this tick already slowed this movement and lasts through this tick).
 10. **Threshold resolution.** Repeatedly find the first live enemy in enemy-array order with
@@ -512,6 +518,38 @@ adjacent lanes `lane - 1`, `lane + 1` alternating by index (edge lanes send all 
 single adjacent lane; a boss with no adjacent lane uses its own). They spawn in phase 5 of the
 next tick and join the boss's wave. Summons already scheduled still resolve if the boss dies.
 
+### 5.11 Spitter (`spitter` — Sporecap)
+
+- **Nature:** a ground Gloam that never bites. Its only attack is a **spore glob** thrown at flora
+  at range; it still moves by `_enemy_move_speed` (§5.10 — Deep Night, pond and chill all apply
+  to its walking) and still takes shade regeneration and Caltrop hazards like any ground enemy.
+- **Target (`_spitter_target`):** `null` unless `def.attack_range > 0` **and the spitter is on the
+  lawn** — `enemy.pos_x < GRID_COLUMNS * 1000` (9000); a spitter on the mist road walks in first.
+  Otherwise the target is the live flora on the spitter's own lane with the **largest `pos_x`**
+  (the rightmost / front-most toward the Gloam) among those satisfying `plant.pos_x <=
+  enemy.pos_x` (at or ahead of the spitter) and `enemy.pos_x - plant.pos_x <= attack_range`
+  (inclusive). Ground hazards (`behavior == "hazard"`, i.e. Caltrop Creeper) are **excluded as
+  targets**; they still occupy their cell and are hit by the hazard rules of §5.8. Ties cannot
+  occur (one flora per cell).
+- **Update (`_update_spitter`, phase 9):** evaluate the target at the current position. If there
+  is none, the spitter moves left by its effective speed and the target is evaluated again at the
+  new position. Then, if a target exists **and** `attack_cooldown <= 0`, it spits
+  (`_enemy_spit`). It does not move on a tick in which it spits; with a target in range it never
+  moves. There is no melee fallback: if no non-hazard flora is in range it simply keeps walking
+  (and reaches the threshold if nothing stops it).
+- **Spit (`_enemy_spit`):** sets `attack_cooldown = max(attack_interval_ticks, 1)`, then applies
+  `enemy.damage` **immediately** in the same tick: `plant.hp = max(plant.hp - damage, 0)`, emits
+  `flora_hit {..., damage, hp, enemy_id}` and then `enemy_spat {enemy_id, kind, lane, x, flora_id,
+  target_kind, column, target_x, damage, hp}`. Armor does not apply to flora (none have armor).
+  If `hp <= 0`: `alive = false`, `flora_lost_count += 1`, and `flora_died {..., reason: "spat",
+  enemy_id}` is emitted. There is no projectile entity in the sim and no RNG draw; the arc drawn
+  by `BattleView` is presentation only and resolves nothing. A chilled or slowed spitter still
+  spits on its normal `attack_interval_ticks` cadence (chill affects movement only).
+- **Ordering:** the cooldown is decremented at the start of the enemy's phase update (§4 phase 9),
+  exactly like bites, so a spitter that stays on target with interval `I` spits every `I` ticks
+  and its first spit can land on the tick the target enters range. Dead flora are skipped by
+  later spitters in the same tick (snapshot `alive` check).
+
 ---
 
 ## 6. Lumen and the Dusk cycle
@@ -689,7 +727,7 @@ a golden hover ring on the ground beneath them, and the first flyer of each leve
 
 ### 10.2 Gloam creatures
 
-| Enemy | Kind | Behaviour | HP | Speed | Bite | Interval | Armor | Notes |
+| Enemy | Kind | Behaviour | HP | Speed | Hit | Interval | Armor | Notes |
 |---|---|---|---|---|---|---|---|---|
 | Gloamling | `gloamling` | walker | 100 | 3 | 10 | 30 | 0 | — |
 | Skitter | `skitter` | walker | 60 | 6 | 6 | 20 | 0 | — |
@@ -697,15 +735,20 @@ a golden hover ring on the ground beneath them, and the first flyer of each leve
 | Gloam Moth | `gloam_moth` | flyer | 50 | 5 | 5 | 24 | 0 | `flying = true`; never bites or blocks; only Twinbell petals, Heartroot beams and Dawnlance can hit it; Raincall and Frostfern cannot chill it (Caltrop never targets it) |
 | Burrower | `burrower` | burrower | 140 | 3 | 8 | 30 | 0 | tunnels once under the first blocker unless `STONE` lies directly beyond it (§5.9) |
 | Bloater | `bloater` | bloater | 130 | 2 | 6 | 40 | 0 | on death splits into 2 `gloamling` 30 ticks later unless chilled or killed < 60 ticks after spawning (§5.7) |
+| Sporecap | `sporecap` | spitter | 200 | 3 | 16 (spit) | 60 | 0 | **Tough × Spit × Ground** (added in the round-5 slice pass; waves 5–8 of 1-4, 1-5 and 1-6 — 19 / 20 / 20 spawns): stops 2.2 plots out (`attack_range = 2200`) and spits at the rightmost non-hazard flora in its lane; never bites; hazards are not targeted but still damage and chill it (§5.11) |
 | Cairnback | `cairnback` | walker | 360 | 2 | 12 | 40 | 7 | Fortified stone walker (added in the round-4 slice pass; waves 5–8 of 1-5 and 1-6); flat armor 7 makes Thistle (20→13), Twinbell (18→11) and Caltrop (8→1) nearly useless — Cinderbloom, Heartroot and Dawnlance ignore armor |
 | The Rootbound Stag | `rootbound_stag` | charger | 900 | 1 | 30 | 45 | 8 | mini-boss: wind-up → charge → stagger state machine (§5.10); immune to chill and Deep Night; weak point ×1.5 while staggered; phase 2 at ≤ half HP |
 
 Every enemy definition also carries an `answer_cue` string and taxonomy helpers used by the
 briefing's enemy preview (presentation only — they do not affect the simulation):
 `toughness_class()` (Light if HP ≤ 80; Boss if `charger`; Fortified if armor ≥ 6 and HP ≥ 320;
-Tough if armor ≥ 3 or HP ≥ 180; else Standard), `damage_class()` (`charger` → Siege, `flyer` →
-none, else Bite), `movement_type()` (`air` / `burrow` / `ground`), `threat_badges()` (Boss, Air or
-Ground, Fortified or Armored, Burrower, Splitter) and `default_answer_cue()`.
+Tough if armor ≥ 3 or HP ≥ 180; else Standard), `damage_class()` (`charger` → Siege, `spitter` →
+Spit, `flyer` → none, else Bite), `movement_type()` (`air` / `burrow` / `ground`),
+`threat_badges()` (Boss, Air or Ground, Fortified or Armored, Burrower, Splitter, Spitter) and
+`default_answer_cue()`. `attack_range` (default 0) is the spitter's standoff distance in the same
+1/1000-column units: the maximum `enemy.pos_x - plant.pos_x` at which it will spit; only the
+`spitter` behaviour reads it. The **"Hit"** column above is `damage` per attack (bite, charge or
+spore glob).
 
 Stag tuning (`EnemyDef`): `charge_damage = 500`, `charge_speed = 12` (`14` in phase 2),
 `telegraph_ticks = 90` (`60`), `charge_cooldown_ticks = 420` (`360`), `first_charge_ticks = 300`,
@@ -749,16 +792,17 @@ the card bar is those six cards on hotkeys `1`–`6`. The recommended six: **day
 | `hearthgarden_1_1` | 1-1 | First Light | 1101 | 150 | 6: the daylight six (pool = recommended) | Dawnlance | 15600 (260 s) / 18000 (300 s) | 7: 2400 (3), 5100 (5), 7800 (7), 10500 (9), 13200 (11), 16200 (13), 19200 (17) — 65 |
 | `hearthgarden_1_2` | 1-2 | Root and Bramble | 1202 | 175 | 7: daylight six + Caltrop Creeper; recommended = daylight six | Dawnlance, Raincall | 16800 (280 s) / 19200 (320 s) | 7: 2400 (4), 5400 (6), 8400 (8), 11400 (10), 14400 (11), 17400 (14), 20400 (19) — 72 |
 | `hearthgarden_1_3` | 1-3 | The Rootbound Stag | 1303 | 200 | 8: full roster (`M2Catalog.full_loadout()`); recommended = core six | Dawnlance, Raincall | 17400 (290 s) / 20700 (345 s) | 8: 2400 (3), 5400 (6), 8700 (8), 12000 (11), 15000 (13), 18000 (16), 21000 (19), 23400 (12) — 88 (including the Stag in the final wave) |
-| `hearthgarden_1_4` | 1-4 | Lilypond Crossing | 1404 | 225 | 8: full roster; recommended = core six | Dawnlance, Raincall | 17100 (285 s) / 20100 (335 s) | 8: 2400 (4), 5400 (7), 8400 (10), 11400 (12), 14400 (14), 17400 (16), 20400 (18), 23400 (16) — 97 |
-| `hearthgarden_1_5` | 1-5 | Ember Orchard | 1505 | 250 | 8: full roster; recommended = core six | Dawnlance, Raincall | 17100 (285 s) / 20400 (340 s) | 8: 2400 (4), 5400 (7), 8400 (10), 11400 (13), 14400 (15), 17400 (17), 20400 (20), 23400 (18) — 109 (including 5 Cairnbacks in waves 5–8) |
-| `hearthgarden_1_6` | 1-6 | Heartwood Midnight | 1606 | 275 | 8: full roster; recommended = core six | Dawnlance, Raincall | 16800 (280 s) / 20400 (340 s) | 8: 2400 (4), 5400 (6), 8400 (9), 11400 (12), 14400 (16), 17400 (18), 20400 (18), 24000 (14) — 102 (including 5 Cairnbacks in waves 5–8 and the Stag leading the final wave) |
+| `hearthgarden_1_4` | 1-4 | Lilypond Crossing | 1404 | 225 | 8: full roster; recommended = core six | Dawnlance, Raincall | 17100 (285 s) / 20100 (335 s) | 8: 2400 (4), 5400 (7), 8400 (10), 11400 (12), 14400 (19), 17400 (20), 20400 (23), 23400 (21) — 116 (including 19 Sporecaps in waves 5–8: 5 / 4 / 5 / 5) |
+| `hearthgarden_1_5` | 1-5 | Ember Orchard | 1505 | 250 | 8: full roster; recommended = core six | Dawnlance, Raincall | 17100 (285 s) / 20400 (340 s) | 8: 2400 (4), 5400 (7), 8400 (10), 11400 (13), 14400 (21), 17400 (23), 20400 (26), 23400 (25) — 129 (including 20 Sporecaps in waves 5–8: 5 each, and 5 Cairnbacks in waves 5–8) |
+| `hearthgarden_1_6` | 1-6 | Heartwood Midnight | 1606 | 275 | 8: full roster; recommended = core six | Dawnlance, Raincall | 16800 (280 s) / 20400 (340 s) | 8: 2400 (4), 5400 (6), 8400 (9), 11400 (12), 14400 (22), 17400 (24), 20400 (24), 24000 (21) — 122 (including 20 Sporecaps in waves 5–8: 5 each, 5 Cairnbacks in waves 5–8 and the Stag leading the final wave) |
 
 **Enemy preview from wave data (`enemy_kinds_for` / `enemy_preview`).** The briefing's "Possible
 Gloam" list is derived from each level's raw wave spawns (never hand-listed), returned in
-`enemy_defs()` roster order. Slice result: 1-1 — Gloamling, Skitter, Barkback, Gloam Moth; 1-2
-and 1-4 — the same plus Burrower, Bloater; 1-3 — those six plus The Rootbound Stag; 1-5 — those
-six plus Cairnback; 1-6 — all eight kinds. Each preview entry carries `kind`, `name`, `def`,
-`badges`, `cue`, `toughness`, `damage`, `movement` and `flying`.
+`enemy_defs()` roster order. Slice result: 1-1 — Gloamling, Skitter, Barkback, Gloam Moth; 1-2 —
+the same plus Burrower, Bloater; 1-3 — those six plus The Rootbound Stag; 1-4 — Gloamling,
+Skitter, Barkback, Gloam Moth, Burrower, Bloater, Sporecap (seven kinds); 1-5 — those seven plus
+Cairnback; 1-6 — all nine kinds. Each preview entry carries `kind`, `name`, `def`, `badges`,
+`cue`, `toughness`, `damage`, `movement` and `flying`.
 
 **Pacing intent (rebalanced 2026-12-18 after playtest feedback):** the first wave arrives at
 40 s with only 3–4 ground Gloamlings spread over three to four lanes, and the opening waves are
@@ -766,8 +810,11 @@ separated by 45–55 s (waves 1–2 are ground-only in 1-1; the first Gloam Moth
 90 s and the first Burrower at ~107 s; the first Gloam Moth in 1-1 arrives in wave 3 at 130 s).
 The terrors ramp in later: Dusk falls between waves 5 and 6, Deep Night before the final wave(s)
 (with a 40 s gap before the Stag's final wave in 1-3), and the Rootbound Stag leads wave 8 of
-1-3 and 1-6. Level 1-4 is a Stag-free swarm garden (six kinds, no Cairnback); 1-5 adds the
-Fortified Cairnback in waves 5–8; 1-6 fields all eight kinds. The tables above list
+1-3 and 1-6. Level 1-4 is a Stag-free seven-kind garden (no Cairnback; first Sporecaps in wave
+5); 1-5 adds the Spitter Sporecap and the Fortified Cairnback in waves 5–8; 1-6 fields all nine
+kinds, with Sporecaps and Cairnbacks together from wave 5. Sporecaps are spawned 120–180 ticks
+after a same-lane Gloamling / Burrower / Bloater in the same wave, so a shield walks ahead and
+soaks the garden's thistles while the Sporecap stops at standoff and spits. The tables above list
 `start_tick (spawns)` per wave; the full
 per-spawn delay/lane/kind data is the source of truth in `src/content/m2_catalog.gd`.
 
@@ -791,9 +838,13 @@ returns the following garden or `&""` for the last one (1-6).
 SliceBot plays each garden with its recommended six): 1-1 wins at tick **21128**, hash
 `16630b2e6028e452` (65 kills, 0 lost); 1-2 at tick **22335**, hash `edc929020c5230fa` (84 kills,
 0 lost); 1-3 at tick **25628**, hash `af97749ecc55b32a` (104 kills, 1 lost — Stag felled at tick
-24243, `lost_reason` stampede); 1-4 at tick **25020**, hash `c6d1e1c95f9c47df` (115 kills, 0
-lost); 1-5 at tick **26100**, hash `ebd744f127db7957` (127 kills, 0 lost); 1-6 at tick **26640**,
-hash `40ea7b2f6b4d9cd9` (128 kills, 1 lost — Stag felled at tick 24900, stampede).
+24243, `lost_reason` stampede); 1-4 at tick **25020**, hash `4ee44542c00ce362` (134 kills, 0
+lost — all 19 Sporecaps felled, walls soak the globs); 1-5 at tick
+**26100**, hash `0f6579f2eb23b0e6` (147
+kills, 2 lost — both flora slimed by Sporecaps, `lost_reason` spat); 1-6 at tick **26619**, hash
+`98a7e57164fafcd3` (146 kills, 1 lost — Stag felled at tick 24900, stampede). The round-5
+Sporecap pass changed only 1-4, 1-5 and 1-6 (the gardens that contain Sporecaps); 1-1 … 1-3 are
+identical to the round-4 pass.
 `tools/slice_demo.gd` replays all six. The M1 greybox baseline (`5737741cd5b69934`) and the M0
 sim demo (`7e8d6adb3b676355`) are unchanged.
 
@@ -811,6 +862,7 @@ Events are `SimEvent { type: StringName, tick: int, data: Dictionary }`, drained
 | `enemy_died` | Damage | `enemy_id`, `kind`, `lane`, `x`, `source`, `source_flora_id` |
 | `enemy_removed` | Phase 10 | `enemy_id`, `kind`, `lane`, `reason` (`"wardstone"` or `"breach"`) |
 | `enemy_burrowed` | Phase 9 (burrower) | `enemy_id`, `kind`, `lane`, `x` (new position), `flora_id` (the tunneled blocker), `column` |
+| `enemy_spat` | Phase 9 (spitter) | `enemy_id`, `kind`, `lane`, `x` (spitter position), `flora_id`, `target_kind`, `column`, `target_x`, `damage`, `hp` (target HP after the hit) — emitted right after the matching `flora_hit`; damage is already applied |
 | `enemy_split` | Damage (Bloater death) | `enemy_id`, `kind`, `lane`, `x`, `resolve_tick`, `children` |
 | `boss_telegraph` | Phase 9 (charger) | `enemy_id`, `kind`, `lane`, `x`, `duration_ticks`, `phase` |
 | `boss_charge_started` | Phase 9 (charger) | `enemy_id`, `kind`, `lane`, `x`, `speed`, `phase` |
@@ -821,8 +873,8 @@ Events are `SimEvent { type: StringName, tick: int, data: Dictionary }`, drained
 | `lane_breached` | Phase 10 | `lane`, `enemy_id`, `kind` |
 | `flora_planted` | Phase 3 | `flora_id`, `kind`, `lane`, `column`, `x`, `cost`, `hp`, `max_hp` |
 | `flora_removed` | Phase 3 (shovel) | `flora_id`, `kind`, `lane`, `column`, `x`, `reason: "shovel"` |
-| `flora_hit` | Phases 9 / Stag impact | `flora_id`, `kind`, `lane`, `column`, `x`, `damage`, `hp`, `enemy_id` |
-| `flora_died` | Phases 9 / Stag impact | `flora_id`, `kind`, `lane`, `column`, `x`, `reason` (`"eaten"` or `"stampede"`), `enemy_id` |
+| `flora_hit` | Phases 9 / Stag impact (bite or spore glob) | `flora_id`, `kind`, `lane`, `column`, `x`, `damage`, `hp`, `enemy_id` |
+| `flora_died` | Phases 9 / Stag impact | `flora_id`, `kind`, `lane`, `column`, `x`, `reason` (`"eaten"`, `"stampede"` or `"spat"`), `enemy_id` |
 | `flora_pulsed` | Phase 7 (pulser / hazard) | `flora_id`, `kind`, `behavior` (`"pulser"` / `"hazard"`), `lane`, `column`, `x`, `radius_lanes`, `radius_columns`, `chill_ticks`, `hit_enemy_ids` |
 | `flora_healed` | Phase 3 (Raincall) | `flora_id`, `kind`, `lane`, `column`, `x`, `amount`, `hp` |
 | `beam_fired` | Phase 7 (beam) | `flora_id`, `kind`, `lane`, `column`, `x`, `hit_enemy_ids` |
@@ -858,12 +910,12 @@ processed in array order.
 | `tests/unit/test_cinderbloom.gd` | Lobbed flight and target tracking, ±1 lane splash, inclusive radius boundary, dead-target impact, armor ignore, multi-kill |
 | `tests/unit/test_waves_win.gd` | Wave lifecycle events, victory timing and freeze, Wardstone sweep win, breach defeating wave clear, invalid waves, wave+raw spawn coexistence, `get_wave_status` |
 | `tests/unit/test_m1_content.gd` | Default loadout, flora/enemy definition values, fresh catalogue objects, greybox level shape and first ticks |
-| `tests/unit/test_m2_content.gd` | M2 catalog roster and definitions (8 flora, 8 enemies incl. Cairnback stats/badges/cue), ability definitions, level well-formedness, seed pins, time-of-day ladder order, per-level `card_pool` / recommended six, full deterministic SliceBot wins of 1-1 … 1-6 with the recommended six (tick/hash/kill baselines) |
-| `tests/unit/test_briefing_loadout.gd` | Briefing data and hand-off: 6 slots, pools (6/7/8) and recommended six per level, `loadout_rejection` reasons and order, `resolve_loadout` freshness/fallback, wave-driven enemy preview order and fields, EnemyDef taxonomy rows for all 8 enemies (all five toughness classes present), time-of-day ladder labels and theme palettes (old ids gone), `BattleLaunch` loadout validation/fallback, sim loadout hash sensitivity and a full battle won with a custom (reversed) six, briefing scene/script load checks |
+| `tests/unit/test_m2_content.gd` | M2 catalog roster and definitions (8 flora, 9 enemies incl. Sporecap and Cairnback stats/badges/cue; only the Sporecap is a `spit`/`attack_range` enemy), ability definitions, level well-formedness, seed pins, time-of-day ladder order, per-level `card_pool` / recommended six, Sporecap presence/absence and `enemy_spat` per level, full deterministic SliceBot wins of 1-1 … 1-6 with the recommended six (tick/hash/kill/lost-reason baselines) |
+| `tests/unit/test_briefing_loadout.gd` | Briefing data and hand-off: 6 slots, pools (6/7/8) and recommended six per level, `loadout_rejection` reasons and order, `resolve_loadout` freshness/fallback, wave-driven enemy preview order and fields, EnemyDef taxonomy rows for all 9 enemies (all five toughness classes and the Spitter damage class present), time-of-day ladder labels and theme palettes (old ids gone), `BattleLaunch` loadout validation/fallback, sim loadout hash sensitivity and a full battle won with a custom (reversed) six, briefing scene/script load checks |
 | `tests/unit/test_m2_terrain.gd` | Terrain layout loading, stone/pond plantability, pond slowdown, shade production and regeneration, high-ground range and projectile speed |
 | `tests/unit/test_m2_dusk_abilities.gd` | Dusk phase boundaries and events, sky Lumen interval scaling, Frostfern/Heartroot moonlit bonuses, Deep Night speed, Dawnlance and Raincall rules/rejections/cooldowns, hash coverage |
 | `tests/unit/test_m2_flora.gd` | Frostfern 3×3 pulse, Twinbell alternating/fallback lanes and `hits_air`, Caltrop hazard trigger/cooldown/chill, Heartroot charge and piercing beam, range limits |
-| `tests/unit/test_m2_enemies.gd` | Gloam Moth flight and air targeting, Burrower tunnel/stone block, Bloater split conditions and pending children, Stag state machine, weak point, phase 2 and summons, chill immunity |
+| `tests/unit/test_m2_enemies.gd` | Gloam Moth flight and air targeting, Burrower tunnel/stone block, Bloater split conditions and pending children, Stag state machine, weak point, phase 2 and summons, chill immunity, Sporecap standoff/target choice/spit cadence/`"spat"` death/retarget, no spitting from the mist road and no biting, Caltrop ignored as a target but still thorn-damaging and chilling it |
 | `tests/unit/test_m2_integration.gd` | ArtLibrary (all hand-illustrated sprites load at 256×256, heights, unknown fallbacks), SfxDirector (sound definitions, synthesised 16-bit PCM, cached, looping music), Audio bridge null-safety, ProgressStore (first/best clears, reset, corrupt file, scratch path), BattleLaunch hand-off/fallback, level seeds and `next_level_id` |
 | `tests/unit/test_determinism_m1.gd` | Greybox bot run twice identical (hash/history/events/log), replay from log, second seed, scripted multi-command session replay |
 | `tests/unit/test_determinism.gd` | M0: equal-seed equality, divergence, full replay from command log, hash sensitivity, log isolation, long run |

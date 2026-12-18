@@ -11,10 +11,16 @@ extends Resource
 @export var armor: int = 0               ## flat reduction vs. non-armor-piercing direct hits (min 1 damage)
 @export var placeholder_color: Color = Color(0.09, 0.07, 0.12, 1.0)
 
-## "walker" (default), "flyer" (Gloam Moth), "burrower", "bloater", or
-## "charger" (The Rootbound Stag mini-boss).
+## "walker" (default), "flyer" (Gloam Moth), "burrower", "bloater",
+## "spitter" (Sporecap: stops out of reach and spits), or "charger"
+## (The Rootbound Stag mini-boss).
 @export var behavior: StringName = &"walker"
 @export var flying: bool = false         ## ignores blockers/hazards, pond slow, shade regen, ground chill pulses
+
+# Spitter (behavior "spitter"): never bites; stops and spits at the rightmost
+# non-hazard flora ahead of it in its lane once it is this close (1/1000 column
+# units from the flora's plot center). 0 = melee (unused by other behaviours).
+@export var attack_range: int = 0
 
 # Bloater splitting (behavior "bloater")
 @export var split_kind: StringName = &"gloamling"
@@ -59,13 +65,16 @@ func toughness_class() -> StringName:
 	return &"standard"
 
 
-## Damage class: &"bite" (steady melee), &"siege" (boss-grade burst against
-## blockers), or &"" when the creature never attacks (Gloam Moth).
+## Damage class: &"bite" (steady melee), &"spit" (ranged, attacks flora from
+## a distance), &"siege" (boss-grade burst against blockers), or &"" when the
+## creature never attacks (Gloam Moth).
 func damage_class() -> StringName:
 	if behavior == &"charger":
 		return &"siege"
 	if flying:
 		return &""
+	if behavior == &"spitter":
+		return &"spit"
 	return &"bite"
 
 
@@ -79,7 +88,8 @@ func movement_type() -> StringName:
 
 
 ## Short threat badges for the enemy preview, most defining first:
-## Boss, Air / Ground, Fortified / Armored, Burrower, Splitter (PLAN.md §2.10).
+## Boss, Air / Ground, Fortified / Armored, Burrower, Splitter, Spitter
+## (PLAN.md §2.10).
 func threat_badges() -> Array[String]:
 	var badges: Array[String] = []
 	if behavior == &"charger":
@@ -97,6 +107,8 @@ func threat_badges() -> Array[String]:
 		badges.append("Burrower")
 	if behavior == &"bloater":
 		badges.append("Splitter")
+	if behavior == &"spitter":
+		badges.append("Spitter")
 	return badges
 
 
@@ -112,6 +124,8 @@ func default_answer_cue() -> String:
 		return "Stone directly left of a blocker stops the tunnel."
 	if behavior == &"bloater":
 		return "Chill it (Frostfern, Caltrop, Raincall) or finish it fast."
+	if behavior == &"spitter":
+		return "Stops out of reach and spits \u2014 wall up and out-range it with shooters."
 	if armor >= 6 and max_hp >= 320:
 		return "Too hard for thistles \u2014 Cinderbloom, Heartroot or Dawnlance ignore armor."
 	if armor > 0:

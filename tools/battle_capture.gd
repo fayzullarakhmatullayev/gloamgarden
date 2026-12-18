@@ -25,6 +25,9 @@ extends SceneTree
 ##                     (wing-mark alert, gold badge on cards, hover ring).
 ##   cairn           - fast-forwards 1-5 to the first Cairnback (Fortified)
 ##                     walking onto the lawn, to see the stone wall of armor.
+##   sporecap        - fast-forwards 1-5 to a Sporecap (Spitter) standing out of
+##                     reach mid-lawn (2.2 columns from its target) and lobbing
+##                     a spore glob at a flora.
 ##   motes           - scripted opening on 1-1: plants one Lanternbud and lets the
 ##                     clock run with nothing collected, so Lumen stars are seen:
 ##                     sky stars falling from the top of the playfield, the
@@ -51,6 +54,7 @@ const DEFAULT_LEVELS: Dictionary = {
 	"stagger": &"hearthgarden_1_3",
 	"flyer": &"hearthgarden_1_2",
 	"cairn": &"hearthgarden_1_5",
+	"sporecap": &"hearthgarden_1_5",
 	"motes": &"hearthgarden_1_1",
 	"result": &"hearthgarden_1_1",
 }
@@ -157,6 +161,22 @@ func _prepare(sim: BattleSim) -> void:
 			_fast_forward(sim, _is_flyer_on_screen.bind(sim))
 		"cairn":
 			_fast_forward(sim, _is_cairn_on_screen.bind(sim))
+		"sporecap":
+			_fast_forward(sim, _is_sporecap_spitting.bind(sim), true)
+
+
+func _is_sporecap_spitting(sim: BattleSim) -> bool:
+	# Stop the tick a Sporecap spits from its stand-off spot, so the captured
+	# frames show the glob leaving the cap and splatting on the flora. Spitters
+	# that stopped at the lawn's edge (x >= 8800) are skipped: the first one
+	# that stands a proper 2+ columns back makes the clearer picture.
+	if sim.is_finished():
+		return true
+	for enemy in sim.enemies:
+		if enemy.alive and enemy.kind == M2Catalog.SPORECAP and enemy.pos_x <= 8800:
+			if enemy.attack_cooldown >= enemy.attack_interval_ticks - 8:
+				return true
+	return false
 
 
 func _is_cairn_on_screen(sim: BattleSim) -> bool:
@@ -209,13 +229,18 @@ func _is_target_window(sim: BattleSim) -> bool:
 	return false
 
 
-func _fast_forward(sim: BattleSim, done: Callable) -> void:
+## Runs the SliceBot until `done` is true. With `keep_last_events` the events
+## of the final tick stay queued, so the view can play the very thing the fast
+## forward stopped on (e.g. the Sporecap's spit) instead of missing it.
+func _fast_forward(sim: BattleSim, done: Callable, keep_last_events: bool = false) -> void:
 	var guard: int = 0
 	while not sim.is_finished() and guard < SliceBot.MAX_TICKS and not bool(done.call()):
 		SliceBot.step(sim, level_id)
 		sim.tick()
-		sim.drain_events()
 		guard += 1
+		if keep_last_events and not sim.is_finished() and bool(done.call()):
+			return
+		sim.drain_events()
 
 
 func _find_boss(sim: BattleSim) -> SimEnemy:

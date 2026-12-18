@@ -27,7 +27,7 @@ the Godot Engine itself (and development tools that do not ship).
 |---|---|---|---|
 | `icon.svg` | Original for this project (2026-12-18) | Project-owned | Emblem placeholder |
 | `src/assets/art/flora_*.svg` (8 files) | Original for this project, hand-authored SVG (2026-12-18; redrawn in the cartoon pass the same day) | Project-owned | M2 cartoon character portraits: Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom, Frostfern, Twinbell, Caltrop Creeper, Heartroot. 256×256 viewBox, feet at y ≈ 222. |
-| `src/assets/art/enemy_*.svg` (8 files) | Original for this project, hand-authored SVG (2026-12-18; redrawn in the cartoon pass the same day; `enemy_cairnback.svg` added in the round-4 slice pass) | Project-owned | M2 cartoon character portraits: Gloamling, Skitter, Barkback, Gloam Moth, Burrower, Bloater, Cairnback, The Rootbound Stag. |
+| `src/assets/art/enemy_*.svg` (9 files) | Original for this project, hand-authored SVG (2026-12-18; redrawn in the cartoon pass the same day; `enemy_cairnback.svg` added in the round-4 slice pass; `enemy_sporecap.svg` added in the round-5 slice pass) | Project-owned | M2 cartoon character portraits: Gloamling, Skitter, Barkback, Gloam Moth, Burrower, Bloater, Sporecap, Cairnback, The Rootbound Stag. |
 | `src/vfx/shaders/menu_background.gdshader` | Original for this project | Project-owned | Animated dusk backdrop (title, level select, pre-battle briefing) |
 | `src/vfx/shaders/bench_orb.gdshader` | Original for this project | Project-owned | Dev benchmark only (does not ship) |
 | Board, terrain, VFX and particle drawing (`src/battle/battle_view.gd`, `placeholder_art.gd`) | Original for this project | Project-owned | Procedural `_draw()` and particle code, not assets |
@@ -40,7 +40,7 @@ contract decision still pending with the project owner.
 
 | Asset | Author / Source | License | Notes |
 |---|---|---|---|
-| All sound effects and the music loop | Original for this project — synthesised at runtime in `src/audio/sfx_director.gd` (2026-12-18) | Project-owned | 46 named effects + a 16-second looping bed, rendered to 22.05 kHz mono 16-bit PCM on first use. No audio files are stored in the project and no samples, loops, or recordings are used. |
+| All sound effects and the music loop | Original for this project — synthesised at runtime in `src/audio/sfx_director.gd` (2026-12-18) | Project-owned | 47 named effects + a 16-second looping bed, rendered to 22.05 kHz mono 16-bit PCM on first use. No audio files are stored in the project and no samples, loops, or recordings are used. |
 
 No third-party or recorded audio has been integrated yet. The procedural director covers the
 feedback layer; a composed adaptive score and recorded ambience/SFX remain the plan for the final

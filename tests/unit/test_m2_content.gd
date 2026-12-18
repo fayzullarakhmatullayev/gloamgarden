@@ -1,5 +1,5 @@
 extends "res://tests/framework/test_case.gd"
-## M2 content: the slice catalog (8 flora, 8 enemies, 2 abilities, 6 levels),
+## M2 content: the slice catalog (8 flora, 9 enemies, 2 abilities, 6 levels),
 ## level well-formedness, and full deterministic SliceBot playthroughs of
 ## Hearthgarden 1-1 through 1-6.
 
@@ -17,7 +17,7 @@ const M1_FLORA: Array[StringName] = [
 ]
 const M1_ENEMIES: Array[StringName] = [&"gloamling", &"skitter", &"barkback"]
 const M2_NEW_FLORA: Array[StringName] = [&"frostfern", &"twinbell", &"caltrop_creeper", &"heartroot"]
-const M2_NEW_ENEMIES: Array[StringName] = [&"gloam_moth", &"burrower", &"bloater", &"cairnback", &"rootbound_stag"]
+const M2_NEW_ENEMIES: Array[StringName] = [&"gloam_moth", &"burrower", &"bloater", &"sporecap", &"cairnback", &"rootbound_stag"]
 const KNOWN_TERRAIN: String = "LSPDH."
 
 
@@ -166,6 +166,31 @@ func test_m2_catalog_roster_matches_the_vertical_slice() -> void:
 	assert_eq(bloater.quick_kill_ticks, 60)
 	assert_true(enemies.has(bloater.split_kind), "the split child kind is a real enemy")
 
+	# Spitter class (PLAN.md §2.6): the Sporecap is a slow mushroom that stops
+	# out of melee reach and spits at the front-most flora in its lane. Tough
+	# by HP but unarmored; it joins 1-4, 1-5 and 1-6 from their fifth wave on.
+	var sporecap: EnemyDef = enemies[&"sporecap"] as EnemyDef
+	assert_eq(sporecap.behavior, &"spitter")
+	assert_false(sporecap.flying)
+	assert_eq(sporecap.max_hp, 200)
+	assert_eq(sporecap.speed, 3)
+	assert_eq(sporecap.damage, 16)
+	assert_eq(sporecap.attack_interval_ticks, 60)
+	assert_eq(sporecap.armor, 0)
+	assert_eq(sporecap.attack_range, 2200)
+	assert_eq(sporecap.toughness_class(), &"tough")
+	assert_eq(sporecap.damage_class(), &"spit")
+	assert_eq(sporecap.movement_type(), &"ground")
+	assert_eq(sporecap.threat_badges(), ["Ground", "Spitter"] as Array[String])
+	assert_true(sporecap.default_answer_cue().contains("out-range"), "the cue names the out-range answer")
+	assert_true(ArtLibrary.has_enemy_art(&"sporecap"), "Sporecap has hand-illustrated art")
+	# Only the Sporecap spits: every other enemy is melee (or never attacks).
+	for kind in expected_enemies:
+		var klass: EnemyDef = enemies[kind] as EnemyDef
+		if kind != &"sporecap":
+			assert_true(klass.damage_class() != &"spit", "%s is not a Spitter" % String(kind))
+			assert_true(klass.attack_range == 0, "%s fights at melee range" % String(kind))
+
 	var stag: EnemyDef = enemies[&"rootbound_stag"] as EnemyDef
 	assert_eq(stag.behavior, &"charger")
 	assert_eq(stag.max_hp, 900)
@@ -300,9 +325,9 @@ func test_m2_levels_are_well_formed() -> void:
 		&"hearthgarden_1_1": [&"gloamling", &"skitter", &"barkback", &"gloam_moth"],
 		&"hearthgarden_1_2": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater"],
 		&"hearthgarden_1_3": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"rootbound_stag"],
-		&"hearthgarden_1_4": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater"],
-		&"hearthgarden_1_5": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"cairnback"],
-		&"hearthgarden_1_6": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"cairnback", &"rootbound_stag"],
+		&"hearthgarden_1_4": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"sporecap"],
+		&"hearthgarden_1_5": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"sporecap", &"cairnback"],
+		&"hearthgarden_1_6": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"sporecap", &"cairnback", &"rootbound_stag"],
 	}
 
 	var seen_themes: Dictionary = {}
@@ -480,15 +505,16 @@ func test_slice_levels_are_winnable_by_the_slice_bot() -> void:
 	# Expected outcomes pinned for these seeds with each garden's recommended
 	# six-card loadout: the balance baseline of the vertical slice (see
 	# docs/RULES_SPEC.md v3 content tables). The loadout is part of the state
-	# hash, so these hashes changed when the card bar moved to 6 slots and the
-	# Fortified Cairnback joined the evening gardens.
+	# hash, so these hashes changed when the card bar moved to 6 slots, when
+	# the Fortified Cairnback joined the evening gardens, and when the
+	# Spitter-class Sporecap joined 1-4, 1-5 and 1-6 (1-1 ... 1-3 are unchanged).
 	var expected: Dictionary = {
 		&"hearthgarden_1_1": {"tick": 21128, "kills": 65, "lost": 0, "hash": "16630b2e6028e452", "split": 0, "abilities": 0},
 		&"hearthgarden_1_2": {"tick": 22335, "kills": 84, "lost": 0, "hash": "edc929020c5230fa", "split": 6, "abilities": 6},
 		&"hearthgarden_1_3": {"tick": 25628, "kills": 104, "lost": 1, "hash": "af97749ecc55b32a", "split": 7, "abilities": 3},
-		&"hearthgarden_1_4": {"tick": 25020, "kills": 115, "lost": 0, "hash": "c6d1e1c95f9c47df", "split": 9, "abilities": 1},
-		&"hearthgarden_1_5": {"tick": 26100, "kills": 127, "lost": 0, "hash": "ebd744f127db7957", "split": 9, "abilities": 2},
-		&"hearthgarden_1_6": {"tick": 26640, "kills": 128, "lost": 1, "hash": "40ea7b2f6b4d9cd9", "split": 11, "abilities": 3},
+		&"hearthgarden_1_4": {"tick": 25020, "kills": 134, "lost": 0, "hash": "4ee44542c00ce362", "split": 9, "abilities": 5},
+		&"hearthgarden_1_5": {"tick": 26100, "kills": 147, "lost": 2, "hash": "0f6579f2eb23b0e6", "split": 9, "abilities": 6},
+		&"hearthgarden_1_6": {"tick": 26619, "kills": 146, "lost": 1, "hash": "98a7e57164fafcd3", "split": 11, "abilities": 6},
 	}
 	for level_id in M2Catalog.level_ids():
 		var result: Dictionary = _play(level_id)
@@ -530,12 +556,15 @@ func test_slice_levels_are_winnable_by_the_slice_bot() -> void:
 				assert_false(counts.has(BattleSim.EVENT_ENEMY_SPLIT), "no Bloaters in 1-1")
 				assert_true(int(counts.get(BattleSim.EVENT_PROJECTILE_FIRED, 0)) > 0, "shooters fire")
 				assert_false(kills_by_kind.has(&"cairnback"), "no Cairnback in the morning garden")
+				assert_false(counts.has(BattleSim.EVENT_ENEMY_SPAT), "no Spitters in the morning garden")
+				assert_false(kills_by_kind.has(&"sporecap"), "no Sporecap in the morning garden")
 			&"hearthgarden_1_2":
 				assert_true(counts.has(BattleSim.EVENT_FLORA_PULSED), "Frostfern pulses")
 				assert_false(counts.has(BattleSim.EVENT_BEAM_FIRED), "no Heartroot in the 1-2 loadout")
 				assert_false(counts.has(BattleSim.EVENT_BOSS_TELEGRAPH), "no mini-boss in 1-2")
 				assert_true(int(counts.get(BattleSim.EVENT_ENEMY_SPLIT, 0)) > 0, "Bloaters split")
 				assert_false(kills_by_kind.has(&"cairnback"), "no Cairnback at high noon")
+				assert_false(counts.has(BattleSim.EVENT_ENEMY_SPAT), "no Spitters at high noon")
 			&"hearthgarden_1_3", &"hearthgarden_1_6":
 				assert_true(int(counts.get(BattleSim.EVENT_BEAM_FIRED, 0)) > 0, "Heartroot beams")
 				assert_true(int(counts.get(BattleSim.EVENT_FLORA_HEALED, 0)) > 0, "Raincall heals")
@@ -550,8 +579,12 @@ func test_slice_levels_are_winnable_by_the_slice_bot() -> void:
 				assert_true((result["lost_reasons"] as Array).has("stampede"), "the charge stamps out a wall")
 				if level_id == &"hearthgarden_1_6":
 					assert_true(int(kills_by_kind.get(&"cairnback", 0)) > 0, "Fortified Cairnbacks fall to Heartroot at midnight")
+					assert_true(int(counts.get(BattleSim.EVENT_ENEMY_SPAT, 0)) > 0, "Sporecaps spit even in the Stag's final wave")
+					assert_true(int(kills_by_kind.get(&"sporecap", 0)) > 0, "Sporecaps fall at midnight")
 				else:
 					assert_false(kills_by_kind.has(&"cairnback"), "no Cairnback in the afternoon grove")
+					assert_false(counts.has(BattleSim.EVENT_ENEMY_SPAT), "no Spitters in the afternoon grove")
+					assert_false(kills_by_kind.has(&"sporecap"), "no Sporecap in the afternoon grove")
 			&"hearthgarden_1_4":
 				assert_true(int(counts.get(BattleSim.EVENT_BEAM_FIRED, 0)) > 0, "Heartroot beams")
 				assert_false(counts.has(BattleSim.EVENT_BOSS_TELEGRAPH), "no mini-boss in %s" % label)
@@ -561,12 +594,21 @@ func test_slice_levels_are_winnable_by_the_slice_bot() -> void:
 				# picks Frostfern into a slot on the briefing.
 				assert_false(counts.has(BattleSim.EVENT_FLORA_PULSED), "the recommended six leaves Frostfern at home")
 				assert_false(kills_by_kind.has(&"cairnback"), "Cairnback arrives in the evening garden")
+				# First Sporecaps: every one is shot down, and the front walls soak
+				# the globs that land before they fall.
+				assert_true(int(counts.get(BattleSim.EVENT_ENEMY_SPAT, 0)) > 0, "Sporecaps spit in 1-4")
+				assert_eq(int(kills_by_kind.get(&"sporecap", 0)), 19, "all 19 Sporecaps fall in 1-4")
+				assert_false((result["lost_reasons"] as Array).has("spat"), "walls soak the globs in 1-4")
 			&"hearthgarden_1_5":
 				assert_true(int(counts.get(BattleSim.EVENT_BEAM_FIRED, 0)) > 0, "Heartroot beams")
 				assert_false(counts.has(BattleSim.EVENT_BOSS_TELEGRAPH), "no mini-boss in %s" % label)
 				assert_true(int(counts.get(BattleSim.EVENT_ENEMY_SPLIT, 0)) > 0, "Bloaters split")
 				assert_false(counts.has(BattleSim.EVENT_FLORA_PULSED), "the recommended six leaves Frostfern at home")
 				assert_true(int(kills_by_kind.get(&"cairnback", 0)) > 0, "Fortified Cairnbacks show up and fall in 1-5")
+				# The Sporecap's globs are a real threat: the bot loses two flora
+				# to "spat" deaths in 1-5 and still keeps every Wardstone armed.
+				assert_eq(int(kills_by_kind.get(&"sporecap", 0)), 20, "all 20 Sporecaps fall in 1-5")
+				assert_true((result["lost_reasons"] as Array).has("spat"), "unwalled flora get slimed in 1-5")
 
 
 func test_slice_levels_are_deterministic_and_seed_sensitive() -> void:
