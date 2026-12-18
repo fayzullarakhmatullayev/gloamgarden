@@ -72,6 +72,13 @@ jobs:
           & $godot --headless --path . --script res://tools/greybox_demo.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Slice bot playthrough (Hearthgarden 1-1 to 1-3)
+        shell: pwsh
+        run: |
+          $godot = "${{ runner.tool_cache }}\godot-4.8\Godot_v4.8-stable_win64_console.exe"
+          & $godot --headless --path . --script res://tools/slice_demo.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Battle scene headless boot
         shell: pwsh
         run: |

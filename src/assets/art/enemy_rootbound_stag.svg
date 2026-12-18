@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF8A6A" stop-opacity="0.50"/>
+      <stop offset="55%" stop-color="#C44A6A" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#C44A6A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fur" cx="38%" cy="26%" r="84%">
+      <stop offset="0%" stop-color="#FFE0EC"/>
+      <stop offset="34%" stop-color="#F08AC0"/>
+      <stop offset="70%" stop-color="#B44AA8"/>
+      <stop offset="100%" stop-color="#6E2E8E"/>
+    </radialGradient>
+    <radialGradient id="chest" cx="42%" cy="34%" r="74%">
+      <stop offset="0%" stop-color="#FFF2D8"/>
+      <stop offset="55%" stop-color="#FFC69A"/>
+      <stop offset="100%" stop-color="#E88A6A"/>
+    </radialGradient>
+    <linearGradient id="antler" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE6B0"/>
+      <stop offset="55%" stop-color="#E0A45E"/>
+      <stop offset="100%" stop-color="#9E5E3A"/>
+    </linearGradient>
+    <radialGradient id="eye" cx="40%" cy="34%" r="72%">
+      <stop offset="0%" stop-color="#FFFBD8"/>
+      <stop offset="50%" stop-color="#FFE45C"/>
+      <stop offset="100%" stop-color="#F2A02E"/>
+    </radialGradient>
+    <linearGradient id="moss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B4F06A"/>
+      <stop offset="100%" stop-color="#3E9E4A"/>
+    </linearGradient>
+    <linearGradient id="hoof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7A4A9E"/>
+      <stop offset="100%" stop-color="#3E2464"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="126" fill="url(#aura)"/>
+  <!-- grand root antlers -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 86 C74 62 68 34 46 12 M74 58 C60 54 46 58 28 48 M70 40 C78 28 84 18 88 6 M62 66 C50 72 40 76 24 74" stroke="#2E1A3E" stroke-width="20"/>
+    <path d="M96 86 C74 62 68 34 46 12 M74 58 C60 54 46 58 28 48 M70 40 C78 28 84 18 88 6 M62 66 C50 72 40 76 24 74" stroke="url(#antler)" stroke-width="11"/>
+    <path d="M160 86 C182 62 188 34 210 12 M182 58 C196 54 210 58 228 48 M186 40 C178 28 172 18 168 6 M194 66 C206 72 216 76 232 74" stroke="#2E1A3E" stroke-width="20"/>
+    <path d="M160 86 C182 62 188 34 210 12 M182 58 C196 54 210 58 228 48 M186 40 C178 28 172 18 168 6 M194 66 C206 72 216 76 232 74" stroke="url(#antler)" stroke-width="11"/>
+  </g>
+  <!-- moss tufts on antlers -->
+  <path d="M62 44 C68 30 84 28 90 38 C100 34 106 46 98 54 C88 60 70 56 62 44 Z" fill="url(#moss)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M166 44 C160 30 176 24 186 34 C196 28 208 40 198 50 C188 58 172 56 166 44 Z" fill="url(#moss)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round"/>
+  <!-- ears -->
+  <path d="M68 104 C42 92 24 96 16 112 C34 128 56 130 76 122 Z" fill="url(#fur)" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M188 104 C214 92 232 96 240 112 C222 128 200 130 180 122 Z" fill="url(#fur)" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <!-- body -->
+  <path d="M128 122 C172 122 196 154 194 186 C192 212 166 224 128 224 C90 224 64 212 62 186 C60 154 84 122 128 122 Z" fill="url(#fur)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="128" cy="184" rx="42" ry="32" fill="url(#chest)" stroke="#2E1A3E" stroke-width="7"/>
+  <path d="M104 190 C112 198 120 198 128 190 C136 198 144 198 152 190" fill="none" stroke="#E08A5E" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+  <!-- front legs & hooves -->
+  <path d="M86 190 L84 222 L112 222 L108 196 Z" fill="#A84A9E" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M170 190 L172 222 L144 222 L148 196 Z" fill="#A84A9E" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M80 214 L82 226 L114 226 L112 214 Z" fill="url(#hoof)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M176 214 L174 226 L142 226 L144 214 Z" fill="url(#hoof)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <!-- head -->
+  <path d="M128 52 C160 52 180 76 180 104 C180 134 160 154 128 154 C96 154 76 134 76 104 C76 76 96 52 128 52 Z" fill="url(#fur)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="102" cy="78" rx="18" ry="11" fill="#FFFFFF" opacity="0.45" transform="rotate(-24 102 78)"/>
+  <!-- crown mark -->
+  <path d="M114 62 L120 70 L128 58 L136 70 L142 62 L140 76 L116 76 Z" fill="#FFE066" stroke="#2E1A3E" stroke-width="5" stroke-linejoin="round"/>
+  <!-- glowing golden eyes -->
+  <ellipse cx="104" cy="102" rx="16" ry="18" fill="url(#eye)" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="152" cy="102" rx="16" ry="18" fill="url(#eye)" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="106" cy="105" rx="5.5" ry="7.5" fill="#B04A1E"/>
+  <ellipse cx="150" cy="105" rx="5.5" ry="7.5" fill="#B04A1E"/>
+  <ellipse cx="106" cy="105" rx="3" ry="4.2" fill="#3A1408"/>
+  <ellipse cx="150" cy="105" rx="3" ry="4.2" fill="#3A1408"/>
+  <circle cx="102" cy="98" r="3.8" fill="#FFFFFF"/>
+  <circle cx="146" cy="98" r="3.8" fill="#FFFFFF"/>
+  <!-- noble brows -->
+  <path d="M84 84 L118 92" fill="none" stroke="#2E1A3E" stroke-width="7" stroke-linecap="round"/>
+  <path d="M172 84 L138 92" fill="none" stroke="#2E1A3E" stroke-width="7" stroke-linecap="round"/>
+  <!-- muzzle -->
+  <ellipse cx="128" cy="130" rx="24" ry="18" fill="url(#chest)" stroke="#2E1A3E" stroke-width="7"/>
+  <ellipse cx="128" cy="124" rx="9" ry="6" fill="#5A2A5E" stroke="#2E1A3E" stroke-width="4"/>
+  <path d="M114 138 C122 134 134 134 142 138" fill="none" stroke="#2E1A3E" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="96" cy="126" rx="8" ry="5" fill="#FF7AB0" opacity="0.55"/>
+  <ellipse cx="160" cy="126" rx="8" ry="5" fill="#FF7AB0" opacity="0.55"/>
+  <!-- glowing embers -->
+  <g fill="#FFE066" opacity="0.9">
+    <circle cx="30" cy="130" r="5"/>
+    <circle cx="228" cy="132" r="4"/>
+    <circle cx="44" cy="150" r="3"/>
+    <circle cx="214" cy="152" r="3.4"/>
+    <path d="M36 96 L40 88 L44 96 L40 104 Z"/>
+    <path d="M218 98 L222 90 L226 98 L222 106 Z"/>
+  </g>
+</svg>

@@ -1,12 +1,17 @@
 class_name BattleHud
 extends CanvasLayer
-## Greybox battle HUD built entirely in code.
+## Battle HUD built entirely in code (M2 — Hearthgarden vertical slice).
 ##
-## Layout is anchored so it works at the base 1920x1080 logical size and
-## stretches gracefully at other aspect ratios: top status bar (Lumen, wave
-## tracker, speed, pause), bottom garden bar (flora cards, shovel, hints), and
-## the pause / result overlays. Presentation-only: emits intent signals that
-## the battle controller turns into simulation commands or scene changes.
+## Anchored to the 1920x1080 logical canvas and stretching gracefully at other
+## aspect ratios:
+##   - top bar: Lumen, Heartwood ability buttons (with cooldown rings), level +
+##     wave tracker, Dusk phase chip, speed, pause
+##   - boss bar under the top bar while the Rootbound Stag is on the field
+##   - bottom bar: responsive flora card row (5-8 cards always fit), shovel,
+##     and the contextual hint panel
+##   - pause and result overlays (with Next Garden flow)
+## Presentation-only: emits intent signals that the battle controller turns
+## into simulation commands or scene changes.
 
 signal card_pressed(index: int)
 signal shovel_pressed
@@ -15,6 +20,9 @@ signal pause_pressed
 signal resume_pressed
 signal retry_pressed
 signal title_pressed
+signal next_level_pressed
+signal level_select_pressed
+signal ability_pressed(index: int)
 
 const COLOR_BONE: Color = Color(0.96, 0.93, 0.86, 1.0)
 const COLOR_MUTED: Color = Color(0.66, 0.69, 0.82, 1.0)
@@ -22,14 +30,21 @@ const COLOR_GOLD: Color = Color(1.0, 0.82, 0.46, 1.0)
 const COLOR_AMBER: Color = Color(1.0, 0.76, 0.48, 1.0)
 const COLOR_TEAL: Color = Color(0.56, 0.94, 0.78, 1.0)
 const COLOR_DANGER: Color = Color(1.0, 0.52, 0.44, 1.0)
+const COLOR_DAWN: Color = Color(1.0, 0.86, 0.54, 1.0)
+const COLOR_RAIN: Color = Color(0.60, 0.82, 1.0, 1.0)
 
-const CARD_W: float = 204.0
 const CARD_H: float = 178.0
 const CARD_START_X: float = 28.0
-const CARD_GAP: float = 12.0
+const CARD_MIN_W: float = 120.0
+const CARD_MAX_W: float = 204.0
 const BAR_CONTROL_Y: float = 30.0
-const SHOVEL_W: float = 136.0
-const HINT_LEFT: float = 1064.0
+const BASE_WIDTH: float = 1920.0
+const BAR_MARGIN_RIGHT: float = 28.0
+const HINT_MIN_W: float = 360.0
+const ABILITY_X: float = 324.0
+const ABILITY_W: float = 170.0
+const ABILITY_H: float = 58.0
+const ABILITY_GAP: float = 8.0
 
 
 ## A row of one pip per wave: dim = upcoming, pulsing amber = active, teal =
@@ -44,7 +59,7 @@ class WavePips extends Control:
 	func _init() -> void:
 		_sb_cleared = _make_pip(Color(0.56, 0.94, 0.78, 0.92), Color(0.82, 1.0, 0.93, 0.95))
 		_sb_started = _make_pip(Color(1.0, 0.62, 0.32, 0.92), Color(1.0, 0.84, 0.52, 0.95))
-		_sb_pending = _make_pip(Color(0.15, 0.18, 0.29, 0.92), Color(0.40, 0.44, 0.60, 0.65))
+		_sb_pending = _make_pip(Color(0.22, 0.28, 0.40, 0.92), Color(0.56, 0.60, 0.76, 0.75))
 
 	func _make_pip(bg: Color, border: Color) -> StyleBoxFlat:
 		var style := StyleBoxFlat.new()
@@ -83,18 +98,259 @@ class WavePips extends Control:
 				draw_style_box(_sb_pending, rect)
 
 
+## Heartwood ability button: glyph, name, hotkey badge, cooldown veil + ring.
+class AbilityButton extends Button:
+	var ability_id: StringName = &"dawnlance"
+	var display_name: String = "Dawnlance"
+	var hotkey_text: String = "Q"
+	var cooldown_remaining: int = 0
+	var cooldown_total: int = 0
+	var targeting: bool = false
+
+	var _hovered: bool = false
+	var _t: float = 0.0
+	var _sb_base: StyleBoxFlat
+	var _sb_hover: StyleBoxFlat
+	var _sb_pressed: StyleBoxFlat
+	var _sb_target: StyleBoxFlat
+
+	func _init() -> void:
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		text = ""
+		action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+		var empty := StyleBoxEmpty.new()
+		for state_name in ["normal", "hover", "pressed", "disabled", "focus"]:
+			add_theme_stylebox_override(state_name, empty)
+		_sb_base = _box(Color(0.140, 0.185, 0.280, 0.96), Color(1.0, 0.82, 0.48, 0.34), 2, 14)
+		_sb_hover = _box(Color(0.185, 0.240, 0.345, 0.98), Color(1.0, 0.86, 0.54, 0.85), 2, 14)
+		_sb_pressed = _box(Color(0.105, 0.145, 0.225, 0.99), Color(1.0, 0.92, 0.70, 0.95), 2, 14)
+		_sb_target = _box(Color(0.190, 0.200, 0.300, 0.99), Color(1.0, 0.92, 0.62, 1.0), 3, 14)
+		mouse_entered.connect(func() -> void: _hovered = true; queue_redraw())
+		mouse_exited.connect(func() -> void: _hovered = false; queue_redraw())
+		button_down.connect(queue_redraw)
+		button_up.connect(queue_redraw)
+
+	func _box(bg: Color, border: Color, width: int, radius: int) -> StyleBoxFlat:
+		var style := StyleBoxFlat.new()
+		style.bg_color = bg
+		style.border_color = border
+		style.set_border_width_all(width)
+		style.set_corner_radius_all(radius)
+		return style
+
+	func configure(id: StringName, def: Dictionary, key_label: String) -> void:
+		ability_id = id
+		display_name = str(def.get("display_name", String(id).capitalize()))
+		hotkey_text = key_label
+		var cooldown_s: float = SimConstants.ticks_to_seconds(int(def.get("cooldown_ticks", 0)))
+		var hint: String = "Click, or pick a lane in the field" if id == &"dawnlance" else "Instant"
+		tooltip_text = "%s (%s) \u2014 %s\nCooldown: %.0f s.  %s." % [display_name, hotkey_text, str(def.get("description", "")), cooldown_s, hint]
+		queue_redraw()
+
+	func update_state(cooldown_now: int, cooldown_total_now: int, targeting_now: bool) -> void:
+		if cooldown_remaining != cooldown_now or cooldown_total != cooldown_total_now or targeting != targeting_now:
+			cooldown_remaining = cooldown_now
+			cooldown_total = cooldown_total_now
+			targeting = targeting_now
+			queue_redraw()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if visible:
+			queue_redraw()
+
+	func _accent() -> Color:
+		return COLOR_DAWN if ability_id == &"dawnlance" else COLOR_RAIN
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w <= 0.0 or h <= 0.0:
+			return
+		var accent: Color = _accent()
+		var ready: bool = cooldown_remaining <= 0
+		var pulse: float = 0.5 + 0.5 * sin(_t * 4.2)
+
+		var style: StyleBoxFlat = _sb_base
+		if targeting:
+			style = _sb_target
+		elif button_pressed or (is_pressed() and _hovered):
+			style = _sb_pressed
+		elif _hovered:
+			style = _sb_hover
+		draw_style_box(style, Rect2(Vector2.ZERO, size))
+		if targeting:
+			draw_style_box(_sb_target, Rect2(Vector2(-3.0 - pulse * 2.0, -3.0 - pulse * 2.0), size + Vector2(6.0, 6.0) + Vector2(pulse * 4.0, pulse * 4.0)))
+		# Accent line along the bottom edge (top edge is busy with hotkey/cost in cards).
+		draw_rect(Rect2(14.0, h - 6.0, w - 28.0, 3.0), Color(accent.r, accent.g, accent.b, 0.45 + (0.5 * pulse if ready else 0.0)))
+
+		# Glyph on the left.
+		var g := Vector2(34.0, h * 0.5 - 1.0)
+		var glyph_tint: Color = Color(accent.r, accent.g, accent.b, 1.0 if ready else 0.45)
+		draw_circle(g, 25.0, Color(accent.r, accent.g, accent.b, (0.14 + 0.10 * pulse) if ready else 0.07))
+		if ability_id == &"dawnlance":
+			# A lance of dawn: star burst + horizontal spear.
+			for k in 4:
+				var dir: Vector2 = Vector2.from_angle(float(k) * PI * 0.25 + 0.0)
+				var length: float = 20.0 if k % 2 == 0 else 13.0
+				draw_line(g + dir * 6.0, g + dir * length, Color(glyph_tint.r, glyph_tint.g, glyph_tint.b, glyph_tint.a * 0.85), 2.5, true)
+			draw_colored_polygon(PackedVector2Array([
+				g + Vector2(-17.0, -2.6), g + Vector2(9.0, -2.6), g + Vector2(18.0, 0.0), g + Vector2(9.0, 2.6), g + Vector2(-17.0, 2.6),
+			]), glyph_tint)
+			draw_circle(g + Vector2(2.0, 0.0), 4.2, Color(1.0, 0.98, 0.86, glyph_tint.a))
+		else:
+			# Raincall: a soft rain cloud with three drops.
+			var cloud: Color = Color(0.86, 0.93, 1.0, glyph_tint.a)
+			draw_circle(g + Vector2(-8.0, -3.0), 8.0, cloud)
+			draw_circle(g + Vector2(1.0, -8.0), 10.0, cloud)
+			draw_circle(g + Vector2(10.0, -2.0), 7.5, cloud)
+			draw_rect(Rect2(g.x - 14.0, g.y - 4.0, 30.0, 8.0), cloud)
+			for k in 3:
+				var dx: float = -10.0 + float(k) * 9.0
+				var dy: float = 8.0 + fposmod(_t * 14.0 + float(k) * 4.0, 7.0)
+				draw_line(g + Vector2(dx, dy), g + Vector2(dx - 3.0, dy + 6.0), Color(0.62, 0.86, 1.0, glyph_tint.a * 0.9), 2.6, true)
+
+		# Name (auto-fit) on the right.
+		var name_left: float = 60.0
+		var name_right: float = w - 38.0
+		var font_size: int = _fit_font_size(display_name, name_right - name_left, 19, 12)
+		var font: Font = ThemeDB.fallback_font
+		if font != null:
+			draw_string(font, Vector2(name_left, h * 0.5 + 6.0), display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1.0, 0.94, 0.80, 1.0) if ready else Color(0.70, 0.72, 0.82, 1.0))
+
+		# Hotkey badge (right).
+		var badge: Rect2 = Rect2(w - 34.0, 10.0, 24.0, 22.0)
+		draw_style_box(_sb_base, badge)
+		if font != null:
+			var kw: float = font.get_string_size(hotkey_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			draw_string(font, Vector2(badge.position.x + 12.0 - kw * 0.5, badge.position.y + 16.0), hotkey_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, accent)
+
+		# Cooldown veil and countdown.
+		if not ready and cooldown_total > 0:
+			var fraction: float = clampf(float(cooldown_remaining) / float(cooldown_total), 0.0, 1.0)
+			draw_rect(Rect2(3.0, 3.0, w - 6.0, h - 6.0), Color(0.03, 0.045, 0.09, 0.62))
+			var ring_center: Vector2 = g
+			draw_arc(ring_center, 22.0, -PI * 0.5, -PI * 0.5 + TAU * fraction, 28, Color(1.0, 0.84, 0.52, 0.95), 3.5, true)
+			draw_arc(ring_center, 22.0, 0.0, TAU, 28, Color(1.0, 0.84, 0.52, 0.16), 2.0, true)
+			if font != null:
+				var cd_text: String = "%.1f s" % SimConstants.ticks_to_seconds(cooldown_remaining)
+				var cd_size: int = 18
+				var cw: float = font.get_string_size(cd_text, HORIZONTAL_ALIGNMENT_LEFT, -1, cd_size).x
+				var cx: float = (name_left + name_right) * 0.5
+				draw_string_outline(font, Vector2(cx - cw * 0.5, h * 0.5 + 12.0), cd_text, HORIZONTAL_ALIGNMENT_LEFT, -1, cd_size, 5, Color(0.03, 0.04, 0.09, 0.9))
+				draw_string(font, Vector2(cx - cw * 0.5, h * 0.5 + 12.0), cd_text, HORIZONTAL_ALIGNMENT_LEFT, -1, cd_size, COLOR_AMBER)
+		elif ready and _hovered:
+			# Ready glow sweep.
+			draw_rect(Rect2(4.0, 4.0, w - 8.0, 2.0), Color(accent.r, accent.g, accent.b, 0.55 * pulse))
+
+	func _fit_font_size(text: String, max_width: float, start: int, minimum: int) -> int:
+		var font: Font = ThemeDB.fallback_font
+		if font == null:
+			return start
+		var font_size: int = start
+		while font_size > minimum and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
+			font_size -= 1
+		return font_size
+
+
+## Boss health bar shown under the top bar while the Rootbound Stag lives.
+class BossBar extends Control:
+	var boss_name: String = "The Rootbound Stag"
+	var hp: int = 1
+	var max_hp: int = 1
+	var phase: int = 1
+	var state: int = 0
+	var time: float = 0.0
+	var _sb_frame: StyleBoxFlat
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+		_sb_frame = StyleBoxFlat.new()
+		_sb_frame.bg_color = Color(0.120, 0.120, 0.220, 0.94)
+		_sb_frame.border_color = Color(1.0, 0.56, 0.40, 0.62)
+		_sb_frame.set_border_width_all(2)
+		_sb_frame.set_corner_radius_all(14)
+		_sb_frame.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+		_sb_frame.shadow_size = 10
+		_sb_frame.shadow_offset = Vector2(0.0, 3.0)
+
+	func _process(delta: float) -> void:
+		time += delta
+		if visible:
+			queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		var font: Font = ThemeDB.fallback_font
+		draw_style_box(_sb_frame, Rect2(Vector2.ZERO, size))
+		var ratio: float = clampf(float(hp) / float(maxi(max_hp, 1)), 0.0, 1.0)
+		var staggered: bool = state == SimEnemy.BOSS_STAGGERED
+		var telegraph: bool = state == SimEnemy.BOSS_TELEGRAPH
+		var charging: bool = state == SimEnemy.BOSS_CHARGE
+		var bar_rect: Rect2 = Rect2(16.0, 30.0, w - 32.0, 14.0)
+		draw_rect(bar_rect.grow(2.0), Color(0.02, 0.03, 0.07, 0.85))
+		draw_rect(bar_rect, Color(0.16, 0.14, 0.22, 0.95))
+		var fill_a: Color = Color(1.0, 0.58, 0.40) if phase == 1 else Color(1.0, 0.38, 0.34)
+		var fill_b: Color = Color(1.0, 0.80, 0.50) if phase == 1 else Color(1.0, 0.62, 0.44)
+		if ratio > 0.0:
+			draw_rect(Rect2(bar_rect.position, Vector2(bar_rect.size.x * ratio, bar_rect.size.y)), fill_a)
+			draw_rect(Rect2(bar_rect.position, Vector2(bar_rect.size.x * ratio, 4.0)), fill_b)
+		# Midpoint notch: the phase-2 threshold.
+		var mid_x: float = bar_rect.position.x + bar_rect.size.x * 0.5
+		draw_line(Vector2(mid_x, bar_rect.position.y - 2.0), Vector2(mid_x, bar_rect.end.y + 2.0), Color(1.0, 0.94, 0.80, 0.75), 2.5, true)
+		if staggered:
+			var pulse: float = 0.5 + 0.5 * sin(time * 9.0)
+			draw_rect(bar_rect.grow(3.0 + pulse * 2.0), Color(1.0, 0.88, 0.46, 0.55 + 0.35 * pulse), false, 3.0)
+		if font == null:
+			return
+		var title_color: Color = Color(1.0, 0.90, 0.76, 1.0)
+		draw_string(font, Vector2(18.0, 22.0), boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, title_color)
+		var status: String = "PHASE %d" % phase
+		var status_color: Color = Color(1.0, 0.70, 0.52, 1.0)
+		if staggered:
+			status = "STAGGERED \u2014 WEAK POINT OPEN"
+			status_color = Color(1.0, 0.90, 0.50, 0.75 + 0.25 * sin(time * 10.0))
+		elif telegraph:
+			status = "WINDING UP A CHARGE!"
+			status_color = Color(1.0, 0.66, 0.48, 0.70 + 0.30 * sin(time * 14.0))
+		elif charging:
+			status = "CHARGING!"
+			status_color = Color(1.0, 0.46, 0.36, 0.75 + 0.25 * sin(time * 18.0))
+		var sw: float = font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		draw_string(font, Vector2(w - 18.0 - sw, 22.0), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, status_color)
+		var hp_text: String = "%d / %d" % [maxi(hp, 0), max_hp]
+		var hw: float = font.get_string_size(hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string(font, Vector2(w - 18.0 - hw, h - 7.0), hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.84, 0.82, 0.90, 0.9))
+
+
 var _built: bool = false
 var _root: Control
+var _top_bar: Control
+var _bottom_bar: Control
+var _level_label: Label
 var _lumen_label: Label
 var _lumen_dot: Panel
 var _wave_label: Label
 var _wave_pips: WavePips
 var _speed_button: Button
 var _pause_button: Button
+var _ability_buttons: Array[AbilityButton] = []
+var _dusk_chip: Panel
+var _dusk_dot: Panel
+var _dusk_label: Label
+var _boss_bar: BossBar
 var _card_buttons: Array[BattleCardButton] = []
 var _shovel_button: BattleCardButton
+var _hint_panel: Panel
 var _hint_title: Label
 var _hint_body: Label
+var _hint_fit_body: String = ""
+var _hint_fit_width: float = -1.0
+var _hint_fit_size: int = 20
+var _hint_panel_w: float = 600.0
 var _perf_label: Label
 var _pause_overlay: Control
 var _result_overlay: Control
@@ -102,17 +358,26 @@ var _result_title: Label
 var _result_subtitle: Label
 var _result_stats: Label
 var _result_retry_button: Button
+var _result_next_button: Button
+var _result_levels_button: Button
 var _lumen_shown: int = -1
+var _level_cfg: Dictionary = {}
+var _ability_names: Array[StringName] = []
+var _result_has_next: bool = false
+var _result_seconds: float = 0.0
+var _result_new_best: bool = false
 
 
 # ---------------------------------------------------------------------------
 # Construction
 # ---------------------------------------------------------------------------
 
-func build(sim: BattleSim) -> void:
+func build(sim: BattleSim, level_cfg: Dictionary = {}, ability_names: Array[StringName] = []) -> void:
 	if _built:
 		return
 	_built = true
+	_level_cfg = level_cfg
+	_ability_names = ability_names.duplicate()
 	_root = Control.new()
 	_root.name = "HudRoot"
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -120,10 +385,167 @@ func build(sim: BattleSim) -> void:
 	add_child(_root)
 
 	_build_top_bar()
+	_build_boss_bar()
 	_build_bottom_bar(sim)
 	_build_perf_label()
 	_build_pause_overlay()
 	_build_result_overlay()
+	_populate_dynamic(sim)
+
+
+## Re-populates loadout-dependent controls (cards, abilities, labels) after a
+## level change or restart. Controls shared across levels stay in place.
+func rebuild(sim: BattleSim, level_cfg: Dictionary, ability_names: Array[StringName]) -> void:
+	if not _built:
+		build(sim, level_cfg, ability_names)
+		return
+	_level_cfg = level_cfg
+	_ability_names = ability_names.duplicate()
+	_lumen_shown = -1
+	_populate_dynamic(sim)
+
+
+func _populate_dynamic(sim: BattleSim) -> void:
+	# Level title line.
+	_level_label.text = "%s %s  \u00b7  %s" % [str(_level_cfg.get("biome", "Hearthgarden")), str(_level_cfg.get("index", "1-1")), str(_level_cfg.get("short_name", "Battle"))]
+
+	# Ability buttons.
+	for old in _ability_buttons:
+		old.queue_free()
+	_ability_buttons.clear()
+	for i in mini(_ability_names.size(), 3):
+		var ability: StringName = _ability_names[i]
+		var def: Dictionary = sim.get_ability_def(ability)
+		var button := AbilityButton.new()
+		button.name = "Ability%d" % (i + 1)
+		button.position = Vector2(ABILITY_X + float(i) * (ABILITY_W + ABILITY_GAP), 13.0)
+		button.size = Vector2(ABILITY_W, ABILITY_H)
+		button.configure(ability, def, _key_label_for_action("ability_%d" % (i + 1), str(i + 1)))
+		button.pressed.connect(_on_ability_button_pressed.bind(i))
+		_top_bar.add_child(button)
+		_ability_buttons.append(button)
+
+	# Cards + shovel + hint panel.
+	for old in _card_buttons:
+		old.queue_free()
+	_card_buttons.clear()
+	if _shovel_button != null:
+		_shovel_button.queue_free()
+		_shovel_button = null
+	if _hint_panel != null:
+		_hint_panel.queue_free()
+		_hint_panel = null
+
+	var loadout: Array[StringName] = sim.loadout
+	var layout: Dictionary = _compute_bottom_layout(loadout.size())
+	var card_w: float = float(layout["card_w"])
+	var gap: float = float(layout["gap"])
+	var shovel_w: float = float(layout["shovel_w"])
+	for i in loadout.size():
+		var kind: StringName = loadout[i]
+		var def: FloraDef = sim.get_flora_def(kind)
+		var card := BattleCardButton.new()
+		card.name = "Card%d" % (i + 1)
+		card.position = Vector2(CARD_START_X + float(i) * (card_w + gap), BAR_CONTROL_Y)
+		card.size = Vector2(card_w, CARD_H)
+		card.custom_minimum_size = Vector2(card_w, CARD_H)
+		card.configure(def, str(i + 1))
+		card.pressed.connect(_on_card_button_pressed.bind(i))
+		_bottom_bar.add_child(card)
+		_card_buttons.append(card)
+
+	_shovel_button = BattleCardButton.new()
+	_shovel_button.name = "ShovelButton"
+	_shovel_button.position = Vector2(float(layout["shovel_x"]), BAR_CONTROL_Y)
+	_shovel_button.size = Vector2(shovel_w, CARD_H)
+	_shovel_button.custom_minimum_size = Vector2(shovel_w, CARD_H)
+	_shovel_button.configure_shovel(_key_label_for_action("shovel", "X"))
+	_shovel_button.pressed.connect(func() -> void: shovel_pressed.emit())
+	_bottom_bar.add_child(_shovel_button)
+
+	_hint_panel_w = BASE_WIDTH - float(layout["hint_x"]) - BAR_MARGIN_RIGHT
+	# Contextual hint panel fills the remaining width to the right.
+	var hint := Panel.new()
+	hint.name = "HintPanel"
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.anchor_left = 0.0
+	hint.anchor_top = 0.0
+	hint.anchor_right = 1.0
+	hint.anchor_bottom = 0.0
+	hint.offset_left = float(layout["hint_x"])
+	hint.offset_top = BAR_CONTROL_Y
+	hint.offset_right = -BAR_MARGIN_RIGHT
+	hint.offset_bottom = BAR_CONTROL_Y + CARD_H
+	var hint_style := StyleBoxFlat.new()
+	hint_style.bg_color = Color(0.115, 0.165, 0.250, 0.95)
+	hint_style.border_color = Color(0.56, 0.94, 0.78, 0.24)
+	hint_style.set_border_width_all(2)
+	hint_style.set_corner_radius_all(14)
+	hint.add_theme_stylebox_override("panel", hint_style)
+	_bottom_bar.add_child(hint)
+	_hint_panel = hint
+
+	var hint_accent := ColorRect.new()
+	hint_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_accent.color = Color(1.0, 0.76, 0.48, 0.85)
+	hint_accent.position = Vector2(0.0, 16.0)
+	hint_accent.size = Vector2(4.0, CARD_H - 32.0)
+	hint.add_child(hint_accent)
+
+	_hint_title = _make_label("Plant \u00b7 Defend \u00b7 Collect", 23, COLOR_AMBER)
+	_hint_title.anchor_left = 0.0
+	_hint_title.anchor_right = 1.0
+	_hint_title.anchor_top = 0.0
+	_hint_title.anchor_bottom = 0.0
+	_hint_title.offset_left = 24.0
+	_hint_title.offset_right = -20.0
+	_hint_title.offset_top = 10.0
+	_hint_title.offset_bottom = 38.0
+	_hint_title.clip_text = true
+	hint.add_child(_hint_title)
+
+	_hint_body = _make_label("", 20, Color(0.86, 0.87, 0.93, 1.0))
+	_hint_body.anchor_left = 0.0
+	_hint_body.anchor_right = 1.0
+	_hint_body.anchor_top = 0.0
+	_hint_body.anchor_bottom = 1.0
+	_hint_body.offset_left = 24.0
+	_hint_body.offset_right = -20.0
+	_hint_body.offset_top = 40.0
+	_hint_body.offset_bottom = -8.0
+	_hint_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_body.add_theme_constant_override("line_spacing", 2)
+	hint.add_child(_hint_body)
+	_hint_fit_body = ""
+	_hint_fit_width = -1.0
+	_hint_fit_size = 20
+
+
+## Computes a card row that always fits: 5-6 cards keep the full 204 px width,
+## 7-8 cards tighten to 194/168 px so the shovel and hint panel never overlap.
+func _compute_bottom_layout(count: int) -> Dictionary:
+	var n: int = maxi(count, 1)
+	var gap: float = 8.0 if count >= 7 else 12.0
+	var shovel_w: float = 112.0 if count >= 7 else 128.0
+	var fixed: float = CARD_START_X + BAR_MARGIN_RIGHT + gap * float(n - 1) + gap + shovel_w + gap + HINT_MIN_W
+	var card_w: float = floor(minf(CARD_MAX_W, (BASE_WIDTH - fixed) / float(n)))
+	card_w = maxf(card_w, CARD_MIN_W)
+	var cards_end: float = CARD_START_X + float(n) * card_w + float(n - 1) * gap
+	var shovel_x: float = cards_end + gap
+	var hint_x: float = shovel_x + shovel_w + gap
+	return {"card_w": card_w, "gap": gap, "shovel_w": shovel_w, "shovel_x": shovel_x, "hint_x": hint_x}
+
+
+## Key name for an input action (first non-echo key event), or `fallback`.
+func _key_label_for_action(action: StringName, fallback: String) -> String:
+	if InputMap.has_action(action):
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventKey and not ev.echo:
+				var key: InputEventKey = ev
+				var code: int = key.physical_keycode if key.physical_keycode != 0 else key.keycode
+				if code != 0:
+					return OS.get_keycode_string(code)
+	return fallback
 
 
 func _build_top_bar() -> void:
@@ -139,13 +561,14 @@ func _build_top_bar() -> void:
 	bar.offset_right = 0.0
 	bar.offset_bottom = BattleLayout.TOP_BAR_HEIGHT
 	_root.add_child(bar)
+	_top_bar = bar
 
 	var bg := Panel.new()
 	bg.name = "TopBarBackdrop"
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg_style := StyleBoxFlat.new()
-	bg_style.bg_color = Color(0.040, 0.050, 0.110, 0.94)
+	bg_style.bg_color = Color(0.095, 0.140, 0.215, 0.95)
 	bg_style.border_color = Color(0.56, 0.94, 0.78, 0.26)
 	bg_style.border_width_bottom = 2
 	bg_style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
@@ -161,7 +584,7 @@ func _build_top_bar() -> void:
 	pill.position = Vector2(24.0, 13.0)
 	pill.size = Vector2(286.0, 58.0)
 	var pill_style := StyleBoxFlat.new()
-	pill_style.bg_color = Color(0.085, 0.100, 0.175, 0.96)
+	pill_style.bg_color = Color(0.140, 0.195, 0.295, 0.97)
 	pill_style.border_color = Color(1.0, 0.82, 0.46, 0.45)
 	pill_style.set_border_width_all(2)
 	pill_style.set_corner_radius_all(16)
@@ -192,16 +615,29 @@ func _build_top_bar() -> void:
 	_lumen_label.size = Vector2(210.0, 38.0)
 	pill.add_child(_lumen_label)
 
-	# Wave readout (top-centre).
-	_wave_label = _make_label("Wave 1 of 4", 24, COLOR_BONE, HORIZONTAL_ALIGNMENT_CENTER)
+	# Level line, wave readout and pips (top-centre).
+	_level_label = _make_label("Hearthgarden", 15, COLOR_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_level_label.anchor_left = 0.5
+	_level_label.anchor_right = 0.5
+	_level_label.anchor_top = 0.0
+	_level_label.anchor_bottom = 0.0
+	_level_label.offset_left = -240.0
+	_level_label.offset_right = 240.0
+	_level_label.offset_top = 4.0
+	_level_label.offset_bottom = 22.0
+	_level_label.clip_text = true
+	bar.add_child(_level_label)
+
+	_wave_label = _make_label("Wave 1 of 4", 22, COLOR_BONE, HORIZONTAL_ALIGNMENT_CENTER)
 	_wave_label.anchor_left = 0.5
 	_wave_label.anchor_right = 0.5
 	_wave_label.anchor_top = 0.0
 	_wave_label.anchor_bottom = 0.0
-	_wave_label.offset_left = -280.0
-	_wave_label.offset_right = 280.0
-	_wave_label.offset_top = 10.0
-	_wave_label.offset_bottom = 42.0
+	_wave_label.offset_left = -230.0
+	_wave_label.offset_right = 230.0
+	_wave_label.offset_top = 20.0
+	_wave_label.offset_bottom = 50.0
+	_wave_label.clip_text = true
 	bar.add_child(_wave_label)
 
 	_wave_pips = WavePips.new()
@@ -213,9 +649,46 @@ func _build_top_bar() -> void:
 	_wave_pips.anchor_bottom = 0.0
 	_wave_pips.offset_left = -160.0
 	_wave_pips.offset_right = 160.0
-	_wave_pips.offset_top = 46.0
-	_wave_pips.offset_bottom = 72.0
+	_wave_pips.offset_top = 52.0
+	_wave_pips.offset_bottom = 74.0
 	bar.add_child(_wave_pips)
+
+	# Dusk phase chip.
+	_dusk_chip = Panel.new()
+	_dusk_chip.name = "DuskChip"
+	_dusk_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dusk_chip.anchor_left = 1.0
+	_dusk_chip.anchor_right = 1.0
+	_dusk_chip.anchor_top = 0.0
+	_dusk_chip.anchor_bottom = 0.0
+	_dusk_chip.offset_left = -458.0
+	_dusk_chip.offset_right = -280.0
+	_dusk_chip.offset_top = 18.0
+	_dusk_chip.offset_bottom = 64.0
+	var chip_style := StyleBoxFlat.new()
+	chip_style.bg_color = Color(0.140, 0.195, 0.295, 0.97)
+	chip_style.border_color = Color(1.0, 0.72, 0.42, 0.50)
+	chip_style.set_border_width_all(2)
+	chip_style.set_corner_radius_all(14)
+	_dusk_chip.add_theme_stylebox_override("panel", chip_style)
+	bar.add_child(_dusk_chip)
+
+	_dusk_dot = Panel.new()
+	_dusk_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dusk_dot.position = Vector2(12.0, 15.0)
+	_dusk_dot.size = Vector2(16.0, 16.0)
+	var dusk_dot_style := StyleBoxFlat.new()
+	dusk_dot_style.bg_color = Color(1.0, 0.82, 0.46, 1.0)
+	dusk_dot_style.set_corner_radius_all(8)
+	_dusk_dot.add_theme_stylebox_override("panel", dusk_dot_style)
+	_dusk_chip.add_child(_dusk_dot)
+
+	_dusk_label = _make_label("Golden Hour", 19, COLOR_BONE)
+	_dusk_label.position = Vector2(36.0, 0.0)
+	_dusk_label.size = Vector2(140.0, 46.0)
+	_dusk_label.clip_text = true
+	_dusk_chip.add_child(_dusk_label)
+	_dusk_chip.tooltip_text = "Golden Hour: standard light.\nDusk: Frostfern chills and Heartroot charges are empowered; sky Lumen falls slower.\nDeep Night: non-boss Gloam move 1 unit/tick faster."
 
 	# Right-side controls.
 	_pause_button = _make_button("Pause", 21, false)
@@ -247,6 +720,20 @@ func _build_top_bar() -> void:
 	bar.add_child(_speed_button)
 
 
+func _build_boss_bar() -> void:
+	_boss_bar = BossBar.new()
+	_boss_bar.name = "BossBar"
+	_boss_bar.anchor_left = 0.5
+	_boss_bar.anchor_right = 0.5
+	_boss_bar.anchor_top = 0.0
+	_boss_bar.anchor_bottom = 0.0
+	_boss_bar.offset_left = -300.0
+	_boss_bar.offset_right = 300.0
+	_boss_bar.offset_top = 88.0
+	_boss_bar.offset_bottom = 144.0
+	_root.add_child(_boss_bar)
+
+
 func _build_bottom_bar(sim: BattleSim) -> void:
 	var bar := Control.new()
 	bar.name = "BottomBar"
@@ -260,13 +747,14 @@ func _build_bottom_bar(sim: BattleSim) -> void:
 	bar.offset_right = 0.0
 	bar.offset_bottom = 0.0
 	_root.add_child(bar)
+	_bottom_bar = bar
 
 	var bg := Panel.new()
 	bg.name = "BottomBarBackdrop"
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg_style := StyleBoxFlat.new()
-	bg_style.bg_color = Color(0.040, 0.050, 0.110, 0.95)
+	bg_style.bg_color = Color(0.095, 0.140, 0.215, 0.96)
 	bg_style.border_color = Color(0.56, 0.94, 0.78, 0.26)
 	bg_style.border_width_top = 2
 	bg_style.shadow_color = Color(0.0, 0.0, 0.0, 0.40)
@@ -274,82 +762,9 @@ func _build_bottom_bar(sim: BattleSim) -> void:
 	bg_style.shadow_offset = Vector2(0.0, -3.0)
 	bg.add_theme_stylebox_override("panel", bg_style)
 	bar.add_child(bg)
-
-	var loadout: Array[StringName] = sim.loadout
-	for i in loadout.size():
-		var kind: StringName = loadout[i]
-		var def: FloraDef = sim.get_flora_def(kind)
-		var card := BattleCardButton.new()
-		card.name = "Card%d" % (i + 1)
-		card.position = Vector2(CARD_START_X + float(i) * (CARD_W + CARD_GAP), BAR_CONTROL_Y)
-		card.size = Vector2(CARD_W, CARD_H)
-		card.custom_minimum_size = Vector2(CARD_W, CARD_H)
-		card.configure(def, str(i + 1))
-		card.pressed.connect(_on_card_button_pressed.bind(i))
-		bar.add_child(card)
-		_card_buttons.append(card)
-
-	_shovel_button = BattleCardButton.new()
-	_shovel_button.name = "ShovelButton"
-	var shovel_x: float = CARD_START_X + float(loadout.size()) * (CARD_W + CARD_GAP) + 8.0
-	_shovel_button.position = Vector2(shovel_x, BAR_CONTROL_Y)
-	_shovel_button.size = Vector2(SHOVEL_W, CARD_H)
-	_shovel_button.custom_minimum_size = Vector2(SHOVEL_W, CARD_H)
-	_shovel_button.configure_shovel("X")
-	_shovel_button.pressed.connect(func() -> void: shovel_pressed.emit())
-	bar.add_child(_shovel_button)
-
-	# Contextual hint panel to the right of the cards.
-	var hint := Panel.new()
-	hint.name = "HintPanel"
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.anchor_left = 0.0
-	hint.anchor_top = 0.0
-	hint.anchor_right = 1.0
-	hint.anchor_bottom = 0.0
-	hint.offset_left = HINT_LEFT
-	hint.offset_top = BAR_CONTROL_Y
-	hint.offset_right = -28.0
-	hint.offset_bottom = BAR_CONTROL_Y + CARD_H
-	var hint_style := StyleBoxFlat.new()
-	hint_style.bg_color = Color(0.065, 0.085, 0.150, 0.92)
-	hint_style.border_color = Color(0.56, 0.94, 0.78, 0.24)
-	hint_style.set_border_width_all(2)
-	hint_style.set_corner_radius_all(14)
-	hint.add_theme_stylebox_override("panel", hint_style)
-	bar.add_child(hint)
-
-	var hint_accent := ColorRect.new()
-	hint_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint_accent.color = Color(1.0, 0.76, 0.48, 0.85)
-	hint_accent.position = Vector2(0.0, 16.0)
-	hint_accent.size = Vector2(4.0, CARD_H - 32.0)
-	hint.add_child(hint_accent)
-
-	_hint_title = _make_label("Plant \u00b7 Defend \u00b7 Collect", 23, COLOR_AMBER)
-	_hint_title.anchor_left = 0.0
-	_hint_title.anchor_right = 1.0
-	_hint_title.anchor_top = 0.0
-	_hint_title.anchor_bottom = 0.0
-	_hint_title.offset_left = 24.0
-	_hint_title.offset_right = -20.0
-	_hint_title.offset_top = 14.0
-	_hint_title.offset_bottom = 44.0
-	_hint_title.clip_text = true
-	hint.add_child(_hint_title)
-
-	_hint_body = _make_label("", 20, Color(0.86, 0.87, 0.93, 1.0))
-	_hint_body.anchor_left = 0.0
-	_hint_body.anchor_right = 1.0
-	_hint_body.anchor_top = 0.0
-	_hint_body.anchor_bottom = 1.0
-	_hint_body.offset_left = 24.0
-	_hint_body.offset_right = -20.0
-	_hint_body.offset_top = 46.0
-	_hint_body.offset_bottom = -12.0
-	_hint_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint_body.add_theme_constant_override("line_spacing", 4)
-	hint.add_child(_hint_body)
+	# Cards, shovel and hint panel are created in _populate_dynamic().
+	if sim == null:
+		pass
 
 
 func _build_perf_label() -> void:
@@ -371,7 +786,7 @@ func _build_pause_overlay() -> void:
 	_pause_overlay.visible = false
 	_root.add_child(_pause_overlay)
 
-	_pause_overlay.add_child(_make_veil(Color(0.020, 0.028, 0.070, 0.74)))
+	_pause_overlay.add_child(_make_veil(Color(0.04, 0.06, 0.13, 0.58)))
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -380,7 +795,7 @@ func _build_pause_overlay() -> void:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(660.0, 0.0)
-	panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.060, 0.075, 0.140, 0.98), Color(0.56, 0.94, 0.78, 0.50), 3, 22))
+	panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.130, 0.180, 0.265, 0.98), Color(0.56, 0.94, 0.78, 0.60), 3, 22))
 	center.add_child(panel)
 
 	var margin := MarginContainer.new()
@@ -389,7 +804,7 @@ func _build_pause_overlay() -> void:
 	panel.add_child(margin)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 12)
 	margin.add_child(column)
 
 	var title := _make_label("Paused", 44, COLOR_BONE, HORIZONTAL_ALIGNMENT_CENTER)
@@ -415,6 +830,12 @@ func _build_pause_overlay() -> void:
 	restart_button.pressed.connect(func() -> void: retry_pressed.emit())
 	column.add_child(restart_button)
 
+	var levels_button := _make_button("Choose Another Garden", 23, false)
+	levels_button.custom_minimum_size = Vector2(340.0, 54.0)
+	levels_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	levels_button.pressed.connect(func() -> void: level_select_pressed.emit())
+	column.add_child(levels_button)
+
 	var title_button := _make_button("Back to Title", 23, false)
 	title_button.custom_minimum_size = Vector2(340.0, 54.0)
 	title_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -426,7 +847,7 @@ func _build_pause_overlay() -> void:
 	column.add_child(spacer_bottom)
 
 	var keys := _make_label(
-		"1\u20134  Plant card   \u00b7   X  Shovel   \u00b7   Right-click  Cancel tool\nTab  Speed   \u00b7   Esc  Pause   \u00b7   F3  Performance overlay\nClick the glowing Lumen motes to gather them.",
+		"1\u20138  Plant card   \u00b7   Q / E  Abilities   \u00b7   X  Shovel   \u00b7   Right-click  Cancel\nTab  Speed   \u00b7   Esc  Pause   \u00b7   F3  Performance overlay\nClick the glowing Lumen motes to gather them.",
 		18, COLOR_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(keys)
@@ -440,7 +861,7 @@ func _build_result_overlay() -> void:
 	_result_overlay.visible = false
 	_root.add_child(_result_overlay)
 
-	_result_overlay.add_child(_make_veil(Color(0.020, 0.028, 0.070, 0.78)))
+	_result_overlay.add_child(_make_veil(Color(0.04, 0.06, 0.13, 0.60)))
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -449,7 +870,7 @@ func _build_result_overlay() -> void:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(760.0, 0.0)
-	panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.060, 0.075, 0.140, 0.98), Color(1.0, 0.80, 0.48, 0.55), 3, 24))
+	panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.140, 0.190, 0.275, 0.98), Color(1.0, 0.80, 0.48, 0.70), 3, 24))
 	center.add_child(panel)
 
 	var margin := MarginContainer.new()
@@ -485,14 +906,26 @@ func _build_result_overlay() -> void:
 	spacer.custom_minimum_size = Vector2(0.0, 8.0)
 	column.add_child(spacer)
 
-	_result_retry_button = _make_button("Play Again", 25, true)
-	_result_retry_button.custom_minimum_size = Vector2(360.0, 60.0)
+	_result_next_button = _make_button("Next Garden \u2192", 25, true)
+	_result_next_button.custom_minimum_size = Vector2(380.0, 60.0)
+	_result_next_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_result_next_button.pressed.connect(func() -> void: next_level_pressed.emit())
+	column.add_child(_result_next_button)
+
+	_result_retry_button = _make_button("Play Again", 23, true)
+	_result_retry_button.custom_minimum_size = Vector2(380.0, 52.0)
 	_result_retry_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_result_retry_button.pressed.connect(func() -> void: retry_pressed.emit())
 	column.add_child(_result_retry_button)
 
+	_result_levels_button = _make_button("Choose Another Garden", 23, false)
+	_result_levels_button.custom_minimum_size = Vector2(380.0, 52.0)
+	_result_levels_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_result_levels_button.pressed.connect(func() -> void: level_select_pressed.emit())
+	column.add_child(_result_levels_button)
+
 	var title_button := _make_button("Back to Title", 23, false)
-	title_button.custom_minimum_size = Vector2(360.0, 54.0)
+	title_button.custom_minimum_size = Vector2(380.0, 52.0)
 	title_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	title_button.pressed.connect(func() -> void: title_pressed.emit())
 	column.add_child(title_button)
@@ -502,7 +935,7 @@ func _build_result_overlay() -> void:
 # Public API
 # ---------------------------------------------------------------------------
 
-func update_state(sim: BattleSim, selected_card: int, shovel_active: bool, hint_title: String, hint_body: String) -> void:
+func update_state(sim: BattleSim, selected_card: int, shovel_active: bool, hint_title: String, hint_body: String, targeting_ability: StringName = &"", air_alert: bool = false) -> void:
 	if not _built:
 		return
 
@@ -522,19 +955,82 @@ func update_state(sim: BattleSim, selected_card: int, shovel_active: bool, hint_
 		var def: FloraDef = card.flora_def
 		if i < sim.loadout.size() and def != null:
 			var cooldown: int = sim.get_card_cooldown_remaining(sim.loadout[i])
-			card.update_state(selected_card == i, cooldown, def.recharge_ticks, sim.lumen >= def.cost)
+			card.update_state(selected_card == i, cooldown, def.recharge_ticks, sim.lumen >= def.cost, air_alert)
 		else:
-			card.update_state(false, 0, 0, true)
+			card.update_state(false, 0, 0, true, air_alert)
 
 	if _shovel_button != null:
 		_shovel_button.update_state(shovel_active, 0, 0, true)
 
-	_refresh_wave(sim)
+	for i in _ability_buttons.size():
+		var button: AbilityButton = _ability_buttons[i]
+		if i < _ability_names.size():
+			var ability: StringName = _ability_names[i]
+			var def: Dictionary = sim.get_ability_def(ability)
+			var cd: int = sim.get_ability_cooldown_remaining(ability)
+			button.update_state(maxi(cd, 0), maxi(int(def.get("cooldown_ticks", 1)), 1), targeting_ability == ability)
 
-	if _hint_title.text != hint_title:
+	_refresh_wave(sim)
+	_refresh_dusk(sim)
+	_refresh_boss(sim)
+
+	if _hint_title != null and _hint_title.text != hint_title:
 		_hint_title.text = hint_title
-	if _hint_body.text != hint_body:
+		_fit_hint_body()
+	if _hint_body != null and _hint_body.text != hint_body:
 		_hint_body.text = hint_body
+		_fit_hint_body()
+
+
+## Auto-fits the hint body text: picks the largest font size (20 down to 13)
+## whose wrapped height fits the hint panel, so 5-card and 8-card gardens both
+## show their whole hint without clipping.
+func _fit_hint_body() -> void:
+	if _hint_body == null:
+		return
+	var font: Font = ThemeDB.fallback_font
+	var avail_w: float = maxf(_hint_panel_w - 44.0, 120.0)
+	var avail_h: float = CARD_H - 40.0 - 8.0
+	_hint_fit_body = _hint_body.text
+	_hint_fit_width = avail_w
+	_hint_fit_size = 20
+	if font == null:
+		return
+	var chosen: int = 13
+	for font_size in range(20, 12, -1):
+		if _measure_wrapped_height(font, _hint_body.text, avail_w, font_size, 2.0) <= avail_h - 4.0:
+			chosen = font_size
+			break
+	_hint_fit_size = chosen
+	_hint_body.add_theme_font_size_override("font_size", chosen)
+	if _hint_title != null:
+		var title_size: int = 23
+		while title_size > 15 and font.get_string_size(_hint_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > avail_w:
+			title_size -= 1
+		_hint_title.add_theme_font_size_override("font_size", title_size)
+
+
+## Greedy word-wrap height estimate matching the hint Label (Autowrap Word
+## Smart, word spaces, explicit newlines) so the auto-fit is deterministic.
+func _measure_wrapped_height(font: Font, text: String, width: float, font_size: int, spacing: float) -> float:
+	var line_h: float = font.get_height(font_size)
+	var lines: int = 0
+	for paragraph in text.split("\n"):
+		var words: PackedStringArray = paragraph.split(" ", false)
+		if words.is_empty():
+			lines += 1
+			continue
+		var current: String = ""
+		var para_lines: int = 1
+		for word in words:
+			var candidate: String = word if current == "" else current + " " + word
+			if current != "" and font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+				para_lines += 1
+				current = word
+			else:
+				current = candidate
+		lines += para_lines
+	return float(lines) * line_h + float(maxi(lines - 1, 0)) * spacing
 
 
 func _refresh_wave(sim: BattleSim) -> void:
@@ -567,6 +1063,63 @@ func _refresh_wave(sim: BattleSim) -> void:
 	_wave_label.text = text
 
 
+func _refresh_dusk(sim: BattleSim) -> void:
+	var phase: int = sim.get_dusk_phase()
+	var chip_style: StyleBoxFlat = _dusk_chip.get_theme_stylebox("panel") as StyleBoxFlat
+	var dot_style: StyleBoxFlat = _dusk_dot.get_theme_stylebox("panel") as StyleBoxFlat
+	match phase:
+		2:
+			_dusk_label.text = "Deep Night"
+			if chip_style != null:
+				chip_style.border_color = Color(0.62, 0.58, 1.0, 0.72)
+			if dot_style != null:
+				dot_style.bg_color = Color(0.62, 0.66, 1.0, 1.0)
+				dot_style.shadow_color = Color(0.56, 0.60, 1.0, 0.6)
+				dot_style.shadow_size = 8
+		1:
+			_dusk_label.text = "Dusk"
+			if chip_style != null:
+				chip_style.border_color = Color(1.0, 0.56, 0.52, 0.72)
+			if dot_style != null:
+				dot_style.bg_color = Color(1.0, 0.56, 0.50, 1.0)
+				dot_style.shadow_color = Color(1.0, 0.50, 0.44, 0.55)
+				dot_style.shadow_size = 8
+		_:
+			_dusk_label.text = "Golden Hour"
+			if chip_style != null:
+				chip_style.border_color = Color(1.0, 0.72, 0.42, 0.50)
+			if dot_style != null:
+				dot_style.bg_color = Color(1.0, 0.82, 0.46, 1.0)
+				dot_style.shadow_size = 0
+
+
+func _refresh_boss(sim: BattleSim) -> void:
+	var boss: SimEnemy = null
+	for enemy in sim.enemies:
+		if enemy.alive and enemy.behavior == &"charger":
+			boss = enemy
+			break
+	if boss == null:
+		if _boss_bar.visible:
+			_boss_bar.visible = false
+			_root.queue_redraw()
+		return
+	var def: EnemyDef = sim.get_enemy_def(boss.kind)
+	_boss_bar.boss_name = def.display_name if def != null else "The Rootbound Stag"
+	_boss_bar.hp = boss.hp
+	_boss_bar.max_hp = boss.max_hp
+	_boss_bar.phase = boss.boss_phase
+	_boss_bar.state = boss.boss_state
+	if not _boss_bar.visible:
+		_boss_bar.visible = true
+
+
+func set_result_context(has_next: bool, seconds: float, new_best: bool) -> void:
+	_result_has_next = has_next
+	_result_seconds = seconds
+	_result_new_best = new_best
+
+
 func set_speed_text(text: String) -> void:
 	if _speed_button != null:
 		_speed_button.text = text
@@ -587,28 +1140,46 @@ func show_result(sim: BattleSim) -> void:
 	_pause_overlay.visible = false
 	_pause_button.text = "Pause"
 	_result_overlay.visible = true
+	var level_name: String = "%s %s \u00b7 %s" % [str(_level_cfg.get("biome", "Hearthgarden")), str(_level_cfg.get("index", "1-1")), str(_level_cfg.get("short_name", ""))]
 	if sim.is_won:
 		_result_title.text = "Garden Held!"
 		_result_title.add_theme_color_override("font_color", COLOR_GOLD)
-		_result_subtitle.text = "The Gloam retreats into the trees. Hearthgarden is safe \u2014 for tonight."
+		_result_subtitle.text = "%s is safe \u2014 for tonight. The Gloam retreats into the trees." % level_name
 	else:
 		_result_title.text = "The Gloam Took Root"
 		_result_title.add_theme_color_override("font_color", COLOR_DANGER)
-		_result_subtitle.text = "A lane was breached, and the garden slips into shadow\u2026"
+		_result_subtitle.text = "%s \u2014 a Wardstone broke, and the garden slips into shadow\u2026" % level_name
 
-	var total_time: float = SimConstants.ticks_to_seconds(sim.current_tick)
+	var total_time: float = float(sim.won_tick if sim.is_won else sim.current_tick) / float(SimConstants.TICK_RATE)
 	var minutes: int = int(total_time) / 60
 	var seconds: int = int(total_time) % 60
 	var standing: int = sim.flora.size()
 	var armed_spent: int = sim.wardstones_triggered_count
+	var time_line: String = "Time  \u00b7  %d:%02d" % [minutes, seconds]
+	if sim.is_won:
+		if _result_new_best:
+			time_line += "   \u2605 New best!"
+		elif _result_seconds > 0.0:
+			time_line += "   (best %d:%02d)" % [int(_result_seconds) / 60, int(_result_seconds) % 60]
 	var lines: Array[String] = [
-		"Time  \u00b7  %d:%02d" % [minutes, seconds],
+		time_line,
 		"Creatures felled  \u00b7  %d of %d" % [sim.enemies_killed, sim.enemies_spawned],
 		"Lumen gathered  \u00b7  %d" % sim.lumen_collected_total,
 		"Flora standing  \u00b7  %d   (lost %d)" % [standing, sim.flora_lost_count],
 		"Wardstones spent  \u00b7  %d of %d" % [armed_spent, SimConstants.GRID_LANES],
 	]
+	if sim.is_won:
+		lines.append("Hearthgarden gardens cleared  \u00b7  %d of %d" % [ProgressStore.total_cleared(), M2Catalog.level_ids().size()])
 	_result_stats.text = "\n".join(lines)
+
+	_result_next_button.visible = sim.is_won and _result_has_next
+	_result_retry_button.text = "Play Again" if not (sim.is_won and _result_has_next) else "Replay This Garden"
+	_result_retry_button.add_theme_font_size_override("font_size", 25 if _result_next_button.visible == false else 23)
+	if _result_next_button.visible:
+		_apply_primary_style(_result_next_button, true)
+		_apply_primary_style(_result_retry_button, false)
+	else:
+		_apply_primary_style(_result_retry_button, true)
 
 
 func hide_result() -> void:
@@ -617,6 +1188,8 @@ func hide_result() -> void:
 	_result_overlay.visible = false
 	_pause_overlay.visible = false
 	_pause_button.text = "Pause"
+	if _boss_bar != null:
+		_boss_bar.visible = false
 
 
 func toggle_perf() -> bool:
@@ -639,6 +1212,26 @@ func _on_card_button_pressed(index: int) -> void:
 	card_pressed.emit(index)
 
 
+func _on_ability_button_pressed(index: int) -> void:
+	ability_pressed.emit(index)
+
+
+func _apply_primary_style(button: Button, primary: bool) -> void:
+	if primary:
+		button.add_theme_stylebox_override("normal", _make_panel_style(Color(1.0, 0.76, 0.48, 1.0), Color(1.0, 0.90, 0.68, 1.0), 2, 14, Color(1.0, 0.66, 0.32, 0.30), 12))
+		button.add_theme_stylebox_override("hover", _make_panel_style(Color(1.0, 0.84, 0.58, 1.0), Color(1.0, 0.96, 0.82, 1.0), 2, 14, Color(1.0, 0.70, 0.36, 0.50), 18))
+		button.add_theme_stylebox_override("pressed", _make_panel_style(Color(0.90, 0.66, 0.40, 1.0), Color(1.0, 0.84, 0.56, 1.0), 2, 14))
+		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			button.add_theme_color_override(key, Color(0.075, 0.070, 0.110, 1.0))
+	else:
+		button.add_theme_stylebox_override("normal", _make_panel_style(Color(0.155, 0.205, 0.300, 0.97), Color(0.56, 0.94, 0.78, 0.45), 2, 12))
+		button.add_theme_stylebox_override("hover", _make_panel_style(Color(0.195, 0.250, 0.360, 0.98), Color(0.56, 0.94, 0.78, 0.85), 2, 12))
+		button.add_theme_stylebox_override("pressed", _make_panel_style(Color(0.115, 0.160, 0.240, 0.99), Color(1.0, 0.76, 0.48, 0.90), 2, 12))
+		button.add_theme_color_override("font_color", COLOR_BONE)
+		button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.88, 1.0))
+		button.add_theme_color_override("font_pressed_color", COLOR_AMBER)
+
+
 func _make_label(text: String, font_size: int, color: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -656,21 +1249,8 @@ func _make_button(text: String, font_size: int, primary: bool) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_size_override("font_size", font_size)
-	if primary:
-		button.add_theme_stylebox_override("normal", _make_panel_style(Color(1.0, 0.76, 0.48, 1.0), Color(1.0, 0.90, 0.68, 1.0), 2, 14, Color(1.0, 0.66, 0.32, 0.30), 12))
-		button.add_theme_stylebox_override("hover", _make_panel_style(Color(1.0, 0.84, 0.58, 1.0), Color(1.0, 0.96, 0.82, 1.0), 2, 14, Color(1.0, 0.70, 0.36, 0.50), 18))
-		button.add_theme_stylebox_override("pressed", _make_panel_style(Color(0.90, 0.66, 0.40, 1.0), Color(1.0, 0.84, 0.56, 1.0), 2, 14))
-		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			button.add_theme_color_override(key, Color(0.075, 0.070, 0.110, 1.0))
-	else:
-		button.add_theme_stylebox_override("normal", _make_panel_style(Color(0.095, 0.120, 0.205, 0.96), Color(0.56, 0.94, 0.78, 0.45), 2, 12))
-		button.add_theme_stylebox_override("hover", _make_panel_style(Color(0.130, 0.165, 0.270, 0.98), Color(0.56, 0.94, 0.78, 0.85), 2, 12))
-		button.add_theme_stylebox_override("pressed", _make_panel_style(Color(0.070, 0.090, 0.155, 0.99), Color(1.0, 0.76, 0.48, 0.90), 2, 12))
-		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		button.add_theme_color_override("font_color", COLOR_BONE)
-		button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.88, 1.0))
-		button.add_theme_color_override("font_pressed_color", COLOR_AMBER)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_apply_primary_style(button, primary)
 	return button
 
 

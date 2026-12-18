@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFE08A" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FFE08A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="body" cx="38%" cy="28%" r="80%">
+      <stop offset="0%" stop-color="#E8FFD2"/>
+      <stop offset="38%" stop-color="#93E06A"/>
+      <stop offset="76%" stop-color="#43AE4C"/>
+      <stop offset="100%" stop-color="#248042"/>
+    </radialGradient>
+    <radialGradient id="berry" cx="38%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#FFC2B0"/>
+      <stop offset="55%" stop-color="#FF6B5C"/>
+      <stop offset="100%" stop-color="#C4323E"/>
+    </radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFD9A0"/>
+      <stop offset="100%" stop-color="#D98B4A"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="130" r="120" fill="url(#glow)"/>
+  <!-- roots / feet -->
+  <path d="M74 222 C70 206 78 194 96 190 L104 222 Z" fill="#2C8E44" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M182 222 C186 206 178 194 160 190 L152 222 Z" fill="#2C8E44" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <!-- back thorns -->
+  <g fill="#5CC44E" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round">
+    <path d="M128 20 L148 62 L108 62 Z"/>
+    <path d="M58 58 L102 78 L74 102 Z"/>
+    <path d="M198 58 L154 78 L182 102 Z"/>
+  </g>
+  <!-- big round body / shield shell -->
+  <circle cx="128" cy="132" r="76" fill="url(#body)" stroke="#2E1A3E" stroke-width="9"/>
+  <!-- plate seams -->
+  <path d="M128 58 C118 96 118 170 128 206" fill="none" stroke="#1F7238" stroke-width="5" opacity="0.55"/>
+  <path d="M64 104 C98 118 158 118 192 104" fill="none" stroke="#1F7238" stroke-width="5" opacity="0.55"/>
+  <path d="M60 160 C96 172 160 172 196 160" fill="none" stroke="#1F7238" stroke-width="5" opacity="0.55"/>
+  <ellipse cx="98" cy="92" rx="26" ry="16" fill="#FFFFFF" opacity="0.35" transform="rotate(-28 98 92)"/>
+  <!-- berry shoulder pads -->
+  <circle cx="46" cy="122" r="26" fill="url(#berry)" stroke="#2E1A3E" stroke-width="8"/>
+  <circle cx="210" cy="122" r="26" fill="url(#berry)" stroke="#2E1A3E" stroke-width="8"/>
+  <circle cx="38" cy="112" r="7" fill="#FFFFFF" opacity="0.6"/>
+  <circle cx="202" cy="112" r="7" fill="#FFFFFF" opacity="0.6"/>
+  <!-- face: determined but friendly -->
+  <ellipse cx="104" cy="134" rx="15" ry="18" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <ellipse cx="152" cy="134" rx="15" ry="18" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <circle cx="106" cy="137" r="9" fill="#2B7A3E"/>
+  <circle cx="150" cy="137" r="9" fill="#2B7A3E"/>
+  <circle cx="106" cy="137" r="5" fill="#12301C"/>
+  <circle cx="150" cy="137" r="5" fill="#12301C"/>
+  <circle cx="103" cy="132" r="3.6" fill="#FFFFFF"/>
+  <circle cx="147" cy="132" r="3.6" fill="#FFFFFF"/>
+  <circle cx="109" cy="142" r="1.7" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="153" cy="142" r="1.7" fill="#FFFFFF" opacity="0.8"/>
+  <!-- bold brows + smile -->
+  <path d="M86 108 L116 116" fill="none" stroke="#2E1A3E" stroke-width="7" stroke-linecap="round"/>
+  <path d="M170 108 L140 116" fill="none" stroke="#2E1A3E" stroke-width="7" stroke-linecap="round"/>
+  <path d="M110 160 C118 170 138 170 146 160" fill="none" stroke="#2E1A3E" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="84" cy="158" rx="9" ry="6" fill="#FF8A80" opacity="0.5"/>
+  <ellipse cx="172" cy="158" rx="9" ry="6" fill="#FF8A80" opacity="0.5"/>
+  <!-- little wooden buckler on the left -->
+  <circle cx="42" cy="168" r="24" fill="url(#wood)" stroke="#2E1A3E" stroke-width="8"/>
+  <circle cx="42" cy="168" r="10" fill="#FFE9C4" stroke="#2E1A3E" stroke-width="4"/>
+  <circle cx="38" cy="163" r="3" fill="#FFFFFF" opacity="0.9"/>
+</svg>

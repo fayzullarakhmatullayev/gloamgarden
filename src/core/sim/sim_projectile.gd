@@ -16,5 +16,6 @@ var flight_ticks_left: int = 0   ## lobbed shots: ticks remaining until impact
 var total_flight_ticks: int = 0  ## lobbed shots: initial flight duration (for view interpolation)
 var splash_radius: int = 0
 var ignores_armor: bool = false
+var hits_air: bool = false       ## direct shots only: can collide with flying enemies
 var is_lobbed: bool = false
 var alive: bool = true

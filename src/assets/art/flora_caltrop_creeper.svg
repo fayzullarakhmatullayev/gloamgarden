@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="60%" r="50%">
+      <stop offset="0%" stop-color="#E4FF7A" stop-opacity="0.50"/>
+      <stop offset="100%" stop-color="#E4FF7A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="body" cx="38%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#F2FFD0"/>
+      <stop offset="36%" stop-color="#B4EC5E"/>
+      <stop offset="74%" stop-color="#5FC24A"/>
+      <stop offset="100%" stop-color="#2E8A40"/>
+    </radialGradient>
+    <radialGradient id="spike" cx="38%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#FFFBE0"/>
+      <stop offset="55%" stop-color="#FFE066"/>
+      <stop offset="100%" stop-color="#E8A024"/>
+    </radialGradient>
+    <linearGradient id="vine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7FDD5A"/>
+      <stop offset="100%" stop-color="#2A9446"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="136" r="122" fill="url(#glow)"/>
+  <!-- creeping vine tail -->
+  <path d="M28 222 C48 204 66 206 80 214 C86 218 78 222 68 220" fill="none" stroke="#2E1A3E" stroke-width="15" stroke-linecap="round"/>
+  <path d="M28 222 C48 204 66 206 80 214 C86 218 78 222 68 220" fill="none" stroke="#4CB452" stroke-width="7" stroke-linecap="round"/>
+  <path d="M228 222 C208 204 190 206 176 214 C170 218 178 222 188 220" fill="none" stroke="#2E1A3E" stroke-width="15" stroke-linecap="round"/>
+  <path d="M228 222 C208 204 190 206 176 214 C170 218 178 222 188 220" fill="none" stroke="#4CB452" stroke-width="7" stroke-linecap="round"/>
+  <!-- leaf sprout -->
+  <path d="M128 78 C126 58 134 44 152 36 C156 54 148 70 136 82 Z" fill="url(#vine)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M128 78 C122 62 108 52 92 52 C94 68 104 78 120 82 Z" fill="url(#vine)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <!-- spikes -->
+  <g fill="url(#spike)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round">
+    <path d="M76 102 L52 82 L88 86 Z"/>
+    <path d="M180 102 L204 82 L168 86 Z"/>
+    <path d="M56 150 L28 146 L58 130 Z"/>
+    <path d="M200 150 L228 146 L198 130 Z"/>
+    <path d="M84 188 L64 208 L96 202 Z"/>
+    <path d="M172 188 L192 208 L160 202 Z"/>
+  </g>
+  <!-- body -->
+  <path d="M128 74 C174 74 196 110 196 148 C196 188 170 212 128 212 C86 212 60 188 60 148 C60 110 82 74 128 74 Z" fill="url(#body)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="100" cy="102" rx="22" ry="13" fill="#FFFFFF" opacity="0.45" transform="rotate(-28 100 102)"/>
+  <!-- stripes -->
+  <path d="M66 138 C80 132 88 132 94 136" fill="none" stroke="#2A8A44" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  <path d="M162 136 C168 132 176 132 190 138" fill="none" stroke="#2A8A44" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  <!-- face: big eager eyes -->
+  <ellipse cx="104" cy="138" rx="16" ry="19" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <ellipse cx="152" cy="138" rx="16" ry="19" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <circle cx="108" cy="141" r="9.5" fill="#2C7A3A"/>
+  <circle cx="148" cy="141" r="9.5" fill="#2C7A3A"/>
+  <circle cx="108" cy="141" r="5.2" fill="#12301A"/>
+  <circle cx="148" cy="141" r="5.2" fill="#12301A"/>
+  <circle cx="105" cy="136" r="3.8" fill="#FFFFFF"/>
+  <circle cx="145" cy="136" r="3.8" fill="#FFFFFF"/>
+  <circle cx="111" cy="146" r="1.8" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="151" cy="146" r="1.8" fill="#FFFFFF" opacity="0.8"/>
+  <!-- snaggletooth grin -->
+  <path d="M108 164 C116 176 140 176 148 164" fill="none" stroke="#2E1A3E" stroke-width="6" stroke-linecap="round"/>
+  <path d="M122 170 L126 178 L131 171 Z" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="82" cy="160" rx="9" ry="6" fill="#FF8A6A" opacity="0.55"/>
+  <ellipse cx="174" cy="160" rx="9" ry="6" fill="#FF8A6A" opacity="0.55"/>
+  <!-- tiny feet -->
+  <ellipse cx="102" cy="216" rx="16" ry="8" fill="#3A9E4A" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="154" cy="216" rx="16" ry="8" fill="#3A9E4A" stroke="#2E1A3E" stroke-width="6"/>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8E7BF2" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#8E7BF2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="body" cx="36%" cy="28%" r="82%">
+      <stop offset="0%" stop-color="#E6DCFF"/>
+      <stop offset="36%" stop-color="#A98CFF"/>
+      <stop offset="72%" stop-color="#6E4DE0"/>
+      <stop offset="100%" stop-color="#4A2EAE"/>
+    </radialGradient>
+    <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C9B6FF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#7E5CE8" stop-opacity="0.4"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="122" fill="url(#aura)"/>
+  <!-- little feet -->
+  <ellipse cx="98" cy="214" rx="24" ry="13" fill="#5A3CC8" stroke="#2E1A3E" stroke-width="8"/>
+  <ellipse cx="158" cy="214" rx="24" ry="13" fill="#5A3CC8" stroke="#2E1A3E" stroke-width="8"/>
+  <!-- nibbling arms -->
+  <path d="M56 146 C32 150 22 168 28 184 C44 186 60 174 64 160 Z" fill="#7A5AE6" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M200 146 C224 150 234 168 228 184 C212 186 196 174 192 160 Z" fill="#7A5AE6" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <!-- wobbly blob body -->
+  <path d="M128 34 C176 34 208 72 210 120 C216 144 210 168 196 186 C184 204 158 214 128 214 C98 214 72 204 60 186 C46 168 40 144 46 120 C48 72 80 34 128 34 Z" fill="url(#body)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <!-- belly patch -->
+  <ellipse cx="128" cy="172" rx="52" ry="30" fill="url(#belly)"/>
+  <!-- glossy highlight -->
+  <ellipse cx="88" cy="82" rx="24" ry="16" fill="#FFFFFF" opacity="0.45" transform="rotate(-28 88 82)"/>
+  <circle cx="76" cy="70" r="6" fill="#FFFFFF" opacity="0.85"/>
+  <!-- wisp tuft on top -->
+  <path d="M128 34 C120 20 128 8 146 4 C146 20 140 30 134 36 Z" fill="#7A5AE6" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <!-- big glowing eyes -->
+  <ellipse cx="100" cy="120" rx="24" ry="27" fill="#F6FFB0" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="160" cy="120" rx="24" ry="27" fill="#F6FFB0" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="106" cy="124" rx="10" ry="12" fill="#3A8A2E"/>
+  <ellipse cx="154" cy="124" rx="10" ry="12" fill="#3A8A2E"/>
+  <ellipse cx="106" cy="124" rx="5.5" ry="7" fill="#12240E"/>
+  <ellipse cx="154" cy="124" rx="5.5" ry="7" fill="#12240E"/>
+  <circle cx="101" cy="116" r="5" fill="#FFFFFF"/>
+  <circle cx="149" cy="116" r="5" fill="#FFFFFF"/>
+  <circle cx="110" cy="130" r="2.2" fill="#FFFFFF" opacity="0.85"/>
+  <circle cx="158" cy="130" r="2.2" fill="#FFFFFF" opacity="0.85"/>
+  <!-- sneaky brows -->
+  <path d="M76 94 L118 104" fill="none" stroke="#2E1A3E" stroke-width="7" stroke-linecap="round"/>
+  <path d="M184 94 L142 104" fill="none" stroke="#2E1A3E" stroke-width="7" stroke-linecap="round"/>
+  <!-- cheeky mouth with fang -->
+  <path d="M100 166 C112 182 148 182 160 162 C146 168 114 170 100 166 Z" fill="#3A1E6E" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M120 172 L126 184 L133 172 Z" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M141 170 L147 180 L153 168 Z" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="72" cy="152" rx="11" ry="7" fill="#FF7AB0" opacity="0.55"/>
+  <ellipse cx="186" cy="152" rx="11" ry="7" fill="#FF7AB0" opacity="0.55"/>
+</svg>

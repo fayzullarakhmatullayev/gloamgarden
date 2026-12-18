@@ -111,3 +111,272 @@ Accepted, Superseded, Reverted.
 - **Consequences:** Numbers are a floor for the 2D pipeline, not a gameplay guarantee. The first
   measurement passed narrowly (see `CHANGELOG.md`), so overdraw/glow costs must stay on the
   performance watchlist.
+
+## ADR-0009 — M1 rules: flora-first tick order, flat armor with a 1-damage floor, lobber lane band ±1
+
+- **Date:** 2026-12-18
+- **Status:** Accepted (bumps `SIM_VERSION` to 2)
+- **Context:** M1 needed concrete answers for placement, targeting, damage, enemy attacks, projectiles,
+  and waves before the greybox could be tested.
+- **Decision:**
+  - Tick order is commands → wave starts → spawns → Lumen → flora → projectiles → enemies →
+    threshold → compaction → wave progress. Flora and projectiles act before enemies, so a plant or
+    shot can save a blocker on the same tick it would be bitten.
+  - Cards are a single global instance per kind (one recharge timer per battle); planting is limited by
+    recharge and Lumen, not by card counts.
+  - Armor is a flat per-hit reduction capped so every hit deals at least 1 damage; lobbed Cinderbloom
+    shots ignore armor and hit every live enemy within `splash_radius` of `impact_x` in the lobber's
+    lane ±1 (inclusive bounds, enemies only — flora are never hurt by splash).
+  - Direct thistle shots resolve by geometry (first live same-lane enemy within 200 units after the
+    projectile moves), not by `target_id`; lobbed shots track their target's live `pos_x` while it
+    lives and keep the last known `impact_x` otherwise.
+  - Waves are 1-based records; victory requires every wave cleared in phase 11; a breach (loss) skips
+    phase 11 so a lost tick can never also emit `wave_cleared`/`battle_won`.
+  - Status effects (chill/slow) are intentionally not implemented until a flora uses them.
+- **Consequences:** `RULES_SPEC.md` v2 is the contract and `tests/unit/test_*m1*`, `test_thistle_combat`,
+  `test_cinderbloom`, `test_waves_win`, `test_flora_cards`, `test_flora_production` lock the behavior in.
+  Any change to these rules bumps `SIM_VERSION` and the hash coverage list.
+
+## ADR-0010 — Greybox battle scene is code-built and layered as controller / view / HUD
+
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** M1 needs a playable scene with placeholder art quickly, without coupling the sim to
+  rendering and without brittle `.tscn` hierarchies while the layout is still changing.
+- **Decision:**
+  - `src/battle/battle.tscn` is a bare `Node2D` + `battle.gd` controller. The controller owns the
+    `BattleSim`, fixed-timestep accumulator (60 Hz, speed 1x/1.5x/2x, capped catch-up), input
+    translation (queued commands only), pause/win/lose flow, and restart.
+  - `BattleView` (`battle_view.gd`) draws the world from sim state + drained `SimEvent`s using
+    `PlaceholderArt` (`placeholder_art.gd`) procedural primitives; `BattleLayout` (`battle_layout.gd`)
+    holds the pure coordinate math shared with the HUD and is unit-tested.
+  - `BattleHud` (`battle_hud.gd`) is a `CanvasLayer` built in code with anchored layout;
+    `BattleCardButton` (`card_button.gd`) custom-draws card icons, cost, hotkey, and cooldown veil.
+  - The controller exposes `debug_hover_pos` and `tools/battle_capture.gd` drives it under Godot's
+    Movie Maker for visual smoke captures; neither is used in normal play.
+- **Consequences:** No art files are needed for M1; M2 can swap `PlaceholderArt` for textured
+  sprites/shaders behind the same view without touching sim code. Code-built UI is harder to tweak in
+  the editor, so the M2 illustrated menu/HUD may move to authored scenes once the layout settles.
+
+## ADR-0011 — M2 rules: terrain effects, chill, the Dusk cycle, and a shared base target range
+
+- **Date:** 2026-12-18
+- **Status:** Accepted (bumps `SIM_VERSION` to 3)
+- **Context:** The slice turns on five terrain types, a three-phase Dusk cycle, and slowing effects.
+  M1 left terrain as plantability only, had no status effects, and let shooters target enemies
+  anywhere ahead of them.
+- **Decision:**
+  - Tick order v3 is clock → **Dusk transition** → commands → wave starts → spawns (due pending
+    children first, then regular spawns) → Lumen → flora → projectiles → enemies → threshold →
+    compaction → wave progress. Flora still act before enemies; abilities resolve in the command
+    phase.
+  - **Terrain** (all integer): STONE and POND refuse general flora; POND halves non-flying movement
+    (`max(speed / 2, 1)`); SHADE halves producer value (`max(value / 2, 1)`) and heals non-flying
+    enemies +1 HP on ticks where `current_tick % 20 == 0` while standing in it; HIGH_GROUND adds
+    1000 to ranged target range and applies `speed * 23 / 20` to direct shots and `flight * 20 / 23`
+    (min 1) to lobbed flight. Out-of-grid rule queries read as LOAM.
+  - **Target range:** shooter, twin shooter and lobber target only enemies with
+    `flora.pos_x < enemy.pos_x <= flora.pos_x + 8000` (+1000 on HIGH_GROUND). This is the one
+    intentional behaviour change to M1 flora (they previously had no maximum range).
+  - **Chill** is a single `chill_ticks_left` counter refreshed with `max(existing, ticks)` (never
+    stacked), slowing by `max(speed * 2 / 3, 1)` while active and counting down at the end of the
+    enemy's own phase-9 update. `charger`-behaviour enemies are immune; flyers can be chilled in
+    principle but no current flora targets them with chill.
+  - **Dusk cycle:** `dusk_tick` / `deep_night_tick` config keys define Golden Hour → Dusk → Deep
+    Night; `dusk_changed` fires at the start of the tick the phase flips. Moonlit bonuses are data
+    fields, not hard-coded: `chill_ticks` becomes `chill * 3 / 2` at/after Dusk, Heartroot starts
+    new charges with `dusk_charge_ticks` at/after Dusk, sky Lumen's interval grows ×3/2 (Dusk) or ×2
+    (Deep Night), and non-charger enemies gain +1 speed at Deep Night. All bonuses apply from the
+    first tick of the new phase.
+- **Consequences:** `RULES_SPEC.md` v3 is the contract; `test_m2_terrain` and `test_m2_dusk_abilities`
+  lock these rules in. Future terrains/statuses should follow the same pattern (integer arithmetic,
+  applied inside `_enemy_move_speed` / behaviour hooks, hashed explicitly) and bump `SIM_VERSION`.
+
+## ADR-0012 — M2 behaviours: data fields plus behaviour hooks; pending children for splits and summons
+
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** Eight flora and seven enemies must share one small simulator without turning
+  `BattleSim` into a tangle of per-kind branches.
+- **Decision:**
+  - Behaviours are string tags on `FloraDef.behavior` / `EnemyDef.behavior` with numeric tuning on the
+    defs (`chill_ticks`, `dusk_charge_ticks`, `beam_damage`, `hits_air`, `charge_damage`,
+    `telegraph_ticks`, `summon_*`, …). `BattleSim` dispatches on the tag; unknown tags fall back to
+    passive flora / plain walkers so catalogs can add kinds without touching the sim.
+  - **Twinbell** (`twin_shooter`) carries a persistent `alt_adjacent` flag naming its preferred lane;
+    own-lane preference is checked first, then adjacent lanes `lane-1` then `lane+1` by nearest
+    `pos_x`, with fallback to the own lane. The flag becomes true only after firing in the own lane.
+  - **Caltrop Creeper** (`hazard`) is the only flora that is never engageable: it does not block,
+    is not bitten, and pulses only when a non-flying enemy is inside its cell (no cooldown started
+    when idle). **Frostfern** (`pulser`) always pulses on cadence and always emits `flora_pulsed`
+    so the view can animate the 3×3 ring. **Heartroot** (`beam`) waits at `charge_timer == 0` if no
+    target is ahead, and its charge duration is captured when a charge starts (a charge in progress
+    when Dusk falls keeps its old duration).
+  - **Flyer** (`flyer`, `flying`) moves every tick and never engages or bites; only `hits_air`
+    projectiles and lane beams/abilities can target it, and lobbed splash skips it.
+  - **Burrower** tunnels once (`burrow_used`) under a blocker, moving `pos_x -= 1000` in one action
+    with no bite that tick; STONE directly left of the blocker cancels the tunnel.
+  - **Bloater splits and Stag summons share one pending-children queue** (`_pending_children`,
+    `resolve_tick`, monotonic order). Children resolve in phase 5 of the tick their delay expires
+    (before regular spawns) and are added to their parent's wave: `total_spawns` is raised when the
+    children are *scheduled* so a wave cannot clear while children are pending. Bloater split is
+    suppressed when the Bloater is chilled at death or dies within `quick_kill_ticks` of spawning.
+  - **Rootbound Stag** (`charger`) is a four-state machine (`WALK → TELEGRAPH → CHARGE → STAGGERED`)
+    timed by `boss_timer`; a charge ends only on striking a flora (any flora, hazards included),
+    which deals `charge_damage` and staggers the boss. While staggered the boss takes ×1.5 weak-point
+    damage ignoring armor. Phase 2 triggers at ≤ half HP: shorter telegraph, faster charge,
+    shorter cooldown, and periodic Skitter summons whose timer also runs during telegraph/charge/
+    stagger and is pre-armed by an immediate summon at the transition.
+- **Consequences:** New behaviours are additive hooks + def fields + events; the state hash already
+  covers every new field, and `test_m2_flora` / `test_m2_enemies` pin the exact timings. Pending
+  children are presentation-visible through `enemy_split` (which carries `resolve_tick`) so the view
+  can telegraph the split without reading sim internals.
+
+## ADR-0013 — Heartwood abilities are command-phase actions configured per level
+
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** Dawnlance and Raincall are level-granted buttons with long cooldowns; they must be
+  deterministic, replayable, and testable headlessly, and levels must be able to offer zero, one, or
+  both.
+- **Decision:** Abilities are ordinary sim commands (`use_ability {ability, lane?}`) resolved in the
+  command phase (before wave starts, spawns, and flora) with per-ability `ready_tick` state stored
+  in the sim and hashed. They are configured by `config.abilities` (String keys); `M2Catalog.abilities()`
+  returns String-keyed dictionaries, with `cooldown_ticks`, `damage`/`ignores_armor` (Dawnlance) and
+  `heal_percent`/`chill_ticks` (Raincall) read from the definition. Rejections are
+  `unknown_ability`, `ability_not_ready`, `invalid_lane` (Dawnlance only, lanes 0–4). Dawnlance
+  damages every live enemy in the lane (flyers included, empty lanes still fire); Raincall heals
+  damaged flora first (emitting `flora_healed` per flora) and then chills every enemy that accepts
+  (bosses excluded from `chilled_enemy_ids`).
+- **Consequences:** Adding a third ability (Rootbind in M3) means a new `_cmd_*` branch, a def block,
+  and events. The UI reads `get_ability_def` / `get_ability_cooldown_remaining` and binds hotkeys
+  from the `ability_1..3` input actions; `test_m2_dusk_abilities` covers the rules.
+
+## ADR-0014 — M2 art pass: in-house hand-authored SVG character sprites behind an ArtLibrary
+
+- **Date:** 2026-12-18
+- **Status:** Accepted (interim art; commissioned illustration still recommended before Steam)
+- **Context:** The user asked for "real imaged characters" rather than M1's procedural primitives.
+  Commissioning bespoke art is a funding/contract decision that is still open (`PLAN.md` §9), and
+  the project has no external image assets or license obligations it wants to take on at this stage.
+- **Decision:** Every slice flora and enemy gets a hand-authored vector illustration in
+  `src/assets/art/` (`flora_<kind>.svg`, `enemy_<kind>.svg`; 15 files, 256×256 viewBox, ground
+  contact at y ≈ 222 = `ArtLibrary.FOOT_RATIO`). Godot imports them as textures; `ArtLibrary`
+  (`src/battle/art_library.gd`) loads/caches them by kind, owns per-kind drawn heights
+  (`FLORA_HEIGHT`, `ENEMY_HEIGHT`), and returns `null` for missing kinds so the view falls back to
+  `PlaceholderArt` without breaking gameplay. The view, card buttons, HUD ability buttons, the main
+  menu cast row, and the level-select medallions all draw the same textures. Reach, projectiles,
+  beams, pulser rings, hazards, boss telegraphs and weak-point glow stay procedural so gameplay
+  information can never be hidden by an illustration.
+- **Consequences:** The slice now has a cohesive illustrated cast with zero licensing debt, and the
+  art can be replaced file-for-file with commissioned sprites at the same paths and pivot. It is
+  still vector "storybook-flat" art, not the normal-mapped, hand-painted target of `ART_BIBLE.md`
+  §4/§9 — that upgrade remains the main open art decision. `test_m2_integration` asserts every
+  catalog kind resolves to a 256×256 texture so a missing import fails the suite.
+
+## ADR-0015 — Procedural audio director (`Sfx` autoload) behind a null-safe `Audio` bridge
+
+- **Date:** 2026-12-18
+- **Status:** Accepted (interim audio; commissioned score/SFX still recommended before Steam)
+- **Context:** The slice needed real feedback — planting, shooting, hits, waves, Dusk, boss, UI — and
+  the game was silent in M1. Shipping borrowed sound files without a license log is not acceptable,
+  and audio must not break headless tests where no autoload tree exists.
+- **Decision:** `src/audio/sfx_director.gd` (autoload `Sfx`) synthesises every sound at runtime into
+  cached 16-bit mono 22.05 kHz PCM `AudioStreamWAV`s — 46 named effects plus a looping 16-second
+  music bed — with small SFX/UI player pools, a 28 ms duplicate-sound collapse, and runtime-created
+  `Music` / `SFX` / `Ambience` / `UI` buses (the latter two routed to `SFX` so the existing
+  `SettingsStore` bus volumes apply). Game code never touches `Sfx` directly: it calls the static
+  `Audio.sfx / Audio.ui / Audio.music` helpers, which no-op when the director is absent (unit tests,
+  tool scripts). Presentation maps sim events and input to sound names.
+- **Consequences:** Zero audio files and zero licensing debt today; `test_m2_integration` checks the
+  stream table, PCM format, caching, and looping music, and that the `Audio` bridge is null-safe.
+  Swapping in recorded/commissioned audio later means replacing `get_stream` with resource loads
+  while keeping the `Audio` call sites and sound names.
+
+## ADR-0016 — M2 UI: responsive code-built HUD, level select scene, local progress store, launch hand-off
+
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** M1's HUD overflowed on the 8-card layout, the title screen launched straight into one
+  battle, and there was no persistence between battles. The user reported the bottom-left card
+  panel overflowing; the slice also needs results to feed the next level.
+- **Decision:**
+  - `BattleHud` remains code-built but computes the bottom bar from the card count
+    (`_compute_bottom_layout`): card width `clamp((1920 − fixed) / n, 120, 204)`, tighter gaps for
+    7–8 cards, a fixed minimum 360 px hint panel, and a greedy word-wrap auto-fit that shrinks the
+    hint title (23→15 px) and body (20→13 px) to fit its panel. Cards show the ArtLibrary portrait,
+    name, cost and cooldown veil; ability buttons show a drawn glyph, hotkey badge, cooldown ring/
+    veil and targeting state; a boss bar, wave pips and Dusk chip were added.
+  - `src/ui/level_select.tscn` (+ `level_select.gd`) is a new code-built scene listing the six
+    Hearthgarden gardens as custom-drawn `LevelCard` buttons (blurb, flora/Gloam portrait medallions
+    built from the catalog, terrain chips, best time/cleared state). The main menu now shows the
+    cast row and opens level select ("Enter Hearthgarden").
+  - `BattleLaunch` (`src/battle/battle_launch.gd`) is a tiny static hand-off: the selecting scene
+    sets `BattleLaunch.level_id` (validated against the catalog, fallback 1-1) and changes to
+    `battle.tscn`, which reads it on `_ready`. No autoload needed.
+  - `ProgressStore` (`src/meta/progress_store.gd`) persists `cleared` and `best_seconds` per level
+    in `user://progress.cfg` (ConfigFile, static API, corrupt/missing file reads as empty). Battles
+    record a clear on victory; results show best time/new-best and offer "Next Garden →" when the
+    catalog has a following level.
+- **Consequences:** Layout is driven by card count rather than hand-placed constants; new card
+  counts need only a check in `_compute_bottom_layout`. The scene files stay deliberately thin (one
+  node + script) so they are easy to convert to authored scenes later. `ProgressStore` uses a
+  deliberately simple single-file format for the slice; the versioned/atomic save service from
+  `PLAN.md` §4.2 replaces it in M3. `test_m2_integration` covers the launches, progress store and
+  catalog helpers; visual layout is verified by capture inspection, not automated.
+
+## ADR-0017 — M2 verification: integration tests + extended capture modes; CI still unrun
+
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** The M2 additions include non-sim code (art loading, audio synthesis, progress store,
+  launch hand-off, HUD) that the sim-only suites cannot see, and visual work needs a repeatable
+  way to inspect frames without a human at the keyboard.
+- **Decision:** Add `tests/unit/test_m2_integration.gd` for the non-sim pieces (ArtLibrary roster and
+  texture sizes, SfxDirector stream table/format/looping, `Audio` null-safety, ProgressStore on a
+  scratch file, BattleLaunch validation, seeds/next-level, ability UI metadata) while keeping the
+  zero-dependency harness (ADR-0003 still stands: no scene-tree/input plugin needed yet).
+  `tools/battle_capture.gd` gains modes `menu`, `levels`, `play`, `pause`, `target`, `dusk`, `night`,
+  `boss`, `stagger`, `result` (optional level id), each fast-forwarding the sim with an event drain
+  to reach the moment of interest, and `tools/slice_demo.gd` plays all six slice levels headlessly
+  to guard the SliceBot baselines. `tools/check.ps1` adds the slice demo step.
+- **Consequences:** The suite grew from 108 to 162 tests. Rendering at 60 fps on the UHD 770 during
+  real play, external playtests, and the GitHub CI workflow remain open verification items for the
+  gate in `PLAN.md` §6.1. (Git state: `main` tracks `origin/main` at a single M0-era commit
+  `9a00b69`; all M1 and M2 changes are uncommitted, and no CI run has been confirmed.)
+
+## ADR-0018 — Playtest round 2: intuition-first cues, cartoon art pass, themed light palette, six gardens
+
+- **Date:** 2026-12-18
+- **Status:** Accepted
+- **Context:** Second playtest feedback: (1) there was no obvious way to know which flora can hit
+  Gloam Moths; (2) the game must read by intuition for players who won't stop to read during a
+  fast wave; (3) the character sprites looked far below the genre benchmark; (4) the palette read
+  as dark; (5) there were too few levels/spots/time-of-day; (6) audio and flow should feel more
+  inviting.
+- **Decision:**
+  - **Flyer answer is procedural UI, not a rules text:** the golden wing mark
+    (`PlaceholderArt.draw_wing_badge()`) is drawn on cards of flora where `FloraDef.hits_flyers()`
+    is true (Twinbell, Heartroot — the only two), on flying enemies in the battle view (with a gold
+    hover ring), and as a pulsing gold frame on air-capable cards while a flyer is alive; the first
+    flyer in a level triggers a one-shot "Winged Gloam!" hint naming the answers. Dawnlance also
+    hits flyers. The sim rules are unchanged; the cue is derived from the same predicate the sim
+    uses, so it can never drift from the rules.
+  - **Cartoon art pass:** all 15 SVGs redrawn in-house as bright storybook-cartoon characters
+    (thick plum outlines `#2E1A3E`, big glossy eyes, rosy cheeks, saturated gradients, bright Gloam
+    colours). Still hand-authored vector, not commissioned raster art — ADR-0014/0015 remain open.
+  - **Themes:** `BattleView.THEMES` holds six time-of-day palettes (`meadow_morning`,
+    `terrace_noon`, `grove_golden`, `pond_afternoon`, `orchard_evening`, `heartwood_night`); a level
+    selects one with its `theme` key, listed with its `time_label` and accent colour
+    (`M2Catalog.LEVEL_ACCENTS`) in the catalogue. Dusk/Deep Night overlays were lightened and the HUD
+    panels moved to slate-teal; unaffordable cards dim at 36% instead of 56%.
+  - **Six gardens:** added 1-4 Lilypond Crossing, 1-5 Ember Orchard, 1-6 Heartwood Midnight to
+    `M2Catalog` (fixed seeds 1404/1505/1606, 8 waves each, terrain rows, both abilities), with
+    terrain-aware plans in `slice_bot.gd`, baselines asserted in `test_m2_content.gd`, `SEEDS`
+    entries in `tools/slice_demo.gd`, and a 3×2 compact-card grid in `level_select.gd`.
+  - **Verification:** new `flyer` mode in `tools/battle_capture.gd`.
+- **Consequences:** Adding a seventh garden needs a theme (or reuses `meadow_morning`), a bot plan,
+  and a baseline update — the same pattern as 1-4…1-6. The wing mark is now the single visual
+  language for "hits flyers" and must be kept for any future air-capable flora. Recorded art, an
+  adaptive score, custom fonts and settings/gamepad remain future work; everything stays
+  uncommitted on `main`.

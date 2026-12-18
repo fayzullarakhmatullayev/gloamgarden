@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFD27A" stop-opacity="0.62"/>
+      <stop offset="60%" stop-color="#FF9A3E" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FF9A3E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="face" cx="40%" cy="32%" r="76%">
+      <stop offset="0%" stop-color="#FFFBE0"/>
+      <stop offset="48%" stop-color="#FFD25E"/>
+      <stop offset="100%" stop-color="#F78A26"/>
+    </radialGradient>
+    <linearGradient id="petal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE066"/>
+      <stop offset="42%" stop-color="#FF8A3C"/>
+      <stop offset="100%" stop-color="#E23A4A"/>
+    </linearGradient>
+    <linearGradient id="petalBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFB45C"/>
+      <stop offset="100%" stop-color="#C92E58"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#86DF5C"/>
+      <stop offset="100%" stop-color="#2A9446"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="124" r="122" fill="url(#glow)"/>
+  <!-- back petals -->
+  <g fill="url(#petalBack)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round">
+    <path d="M128 18 C160 40 164 78 140 96 L116 96 C92 78 96 40 128 18 Z"/>
+    <path d="M38 70 C78 58 112 78 120 102 L100 122 C70 120 44 98 38 70 Z"/>
+    <path d="M218 70 C178 58 144 78 136 102 L156 122 C186 120 212 98 218 70 Z"/>
+    <path d="M26 158 C56 132 94 132 110 146 L104 170 C74 186 40 182 26 158 Z"/>
+    <path d="M230 158 C200 132 162 132 146 146 L152 170 C182 186 216 182 230 158 Z"/>
+  </g>
+  <!-- base leaves + feet -->
+  <path d="M128 222 C96 220 58 206 40 174 C76 172 108 186 128 208 Z" fill="url(#leaf)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M128 222 C160 220 198 206 216 174 C180 172 148 186 128 208 Z" fill="url(#leaf)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M120 222 C120 206 124 194 128 184 C132 194 136 206 136 222 Z" fill="#2E9A48" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <!-- front petals -->
+  <g fill="url(#petal)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round">
+    <path d="M76 96 C62 62 88 34 118 48 C112 70 120 88 128 98 Z"/>
+    <path d="M180 96 C194 62 168 34 138 48 C144 70 136 88 128 98 Z"/>
+    <path d="M62 156 C44 124 62 92 98 100 C100 120 112 136 124 144 Z"/>
+    <path d="M194 156 C212 124 194 92 158 100 C156 120 144 136 132 144 Z"/>
+  </g>
+  <!-- face disc -->
+  <circle cx="128" cy="138" r="54" fill="url(#face)" stroke="#2E1A3E" stroke-width="8"/>
+  <ellipse cx="104" cy="114" rx="15" ry="11" fill="#FFFFFF" opacity="0.5" transform="rotate(-24 104 114)"/>
+  <!-- eyes: happy sparkle -->
+  <ellipse cx="106" cy="134" rx="14" ry="17" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <ellipse cx="150" cy="134" rx="14" ry="17" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <circle cx="110" cy="137" r="8.5" fill="#A83A1E"/>
+  <circle cx="146" cy="137" r="8.5" fill="#A83A1E"/>
+  <circle cx="110" cy="137" r="4.6" fill="#3A1408"/>
+  <circle cx="146" cy="137" r="4.6" fill="#3A1408"/>
+  <circle cx="107" cy="132" r="3.3" fill="#FFFFFF"/>
+  <circle cx="143" cy="132" r="3.3" fill="#FFFFFF"/>
+  <circle cx="113" cy="141" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="149" cy="141" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+  <!-- cheeky grin -->
+  <path d="M110 156 C116 172 140 172 146 156 C136 162 120 162 110 156 Z" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M118 160 L122 167 M138 160 L134 167" fill="none" stroke="#2E1A3E" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+  <ellipse cx="84" cy="154" rx="9" ry="6" fill="#FF5A4A" opacity="0.55"/>
+  <ellipse cx="172" cy="154" rx="9" ry="6" fill="#FF5A4A" opacity="0.55"/>
+  <!-- sparks -->
+  <g fill="#FFE066">
+    <path d="M52 44 C58 32 64 34 66 24 C72 34 78 34 82 44 C74 42 70 46 66 54 C64 46 58 42 52 44 Z"/>
+    <path d="M206 42 C210 34 214 36 216 28 C220 36 226 36 228 44 C222 42 218 46 216 52 C214 46 210 42 206 42 Z"/>
+    <circle cx="198" cy="26" r="4"/>
+    <circle cx="44" cy="26" r="3.4"/>
+  </g>
+</svg>

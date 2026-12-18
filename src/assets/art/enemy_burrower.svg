@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E0A86A" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#E0A86A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="body" cx="38%" cy="28%" r="82%">
+      <stop offset="0%" stop-color="#FFE6D2"/>
+      <stop offset="36%" stop-color="#C99AF0"/>
+      <stop offset="74%" stop-color="#8A5ED0"/>
+      <stop offset="100%" stop-color="#5A3AA0"/>
+    </radialGradient>
+    <radialGradient id="belly" cx="42%" cy="34%" r="74%">
+      <stop offset="0%" stop-color="#FFF2E0"/>
+      <stop offset="55%" stop-color="#FFD2A8"/>
+      <stop offset="100%" stop-color="#E89A6A"/>
+    </radialGradient>
+    <radialGradient id="lamp" cx="40%" cy="36%" r="70%">
+      <stop offset="0%" stop-color="#FFFCE0"/>
+      <stop offset="50%" stop-color="#FFE45C"/>
+      <stop offset="100%" stop-color="#F2A02E"/>
+    </radialGradient>
+    <radialGradient id="nose" cx="38%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#FFD6E0"/>
+      <stop offset="55%" stop-color="#FF8AA8"/>
+      <stop offset="100%" stop-color="#D0487A"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="122" fill="url(#aura)"/>
+  <!-- dirt mound -->
+  <path d="M28 224 C52 204 84 198 104 208 C118 214 138 214 152 208 C172 198 204 204 228 224 Z" fill="#C98E62" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="52" cy="216" r="7" fill="#E8B888" stroke="#2E1A3E" stroke-width="4"/>
+  <circle cx="206" cy="214" r="6" fill="#E8B888" stroke="#2E1A3E" stroke-width="4"/>
+  <!-- big digging claws -->
+  <g fill="#F6E2C8" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round">
+    <path d="M62 168 C30 168 8 150 6 118 C30 112 52 128 60 152 Z"/>
+    <path d="M66 152 C40 128 36 96 54 70 C74 88 76 120 74 148 Z"/>
+    <path d="M194 168 C226 168 248 150 250 118 C226 112 204 128 196 152 Z"/>
+    <path d="M190 152 C216 128 220 96 202 70 C182 88 180 120 182 148 Z"/>
+  </g>
+  <path d="M24 132 C34 122 44 124 52 136" fill="none" stroke="#C99A6A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M232 132 C222 122 212 124 204 136" fill="none" stroke="#C99A6A" stroke-width="5" stroke-linecap="round"/>
+  <!-- round body -->
+  <path d="M128 74 C176 74 198 112 196 152 C194 192 168 214 128 214 C88 214 62 192 60 152 C58 112 80 74 128 74 Z" fill="url(#body)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <!-- belly -->
+  <ellipse cx="128" cy="170" rx="48" ry="40" fill="url(#belly)" stroke="#2E1A3E" stroke-width="7"/>
+  <ellipse cx="106" cy="96" rx="20" ry="12" fill="#FFFFFF" opacity="0.45" transform="rotate(-26 106 96)"/>
+  <!-- miner helmet lamp -->
+  <path d="M94 70 C98 46 116 34 128 34 C140 34 158 46 162 70 C142 62 114 62 94 70 Z" fill="#FFD45E" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="128" cy="38" r="17" fill="url(#lamp)" stroke="#2E1A3E" stroke-width="7"/>
+  <circle cx="122" cy="32" r="5" fill="#FFFFFF" opacity="0.95"/>
+  <path d="M128 21 L128 10 M140 24 L146 15 M116 24 L110 15" fill="none" stroke="#FFE066" stroke-width="5" stroke-linecap="round"/>
+  <!-- face mask / goggles -->
+  <ellipse cx="104" cy="124" rx="20" ry="22" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="152" cy="124" rx="20" ry="22" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="6"/>
+  <circle cx="108" cy="128" r="10" fill="#3A8AB0"/>
+  <circle cx="148" cy="128" r="10" fill="#3A8AB0"/>
+  <circle cx="108" cy="128" r="5.5" fill="#12283A"/>
+  <circle cx="148" cy="128" r="5.5" fill="#12283A"/>
+  <circle cx="104" cy="122" r="4.2" fill="#FFFFFF"/>
+  <circle cx="144" cy="122" r="4.2" fill="#FFFFFF"/>
+  <circle cx="112" cy="132" r="2" fill="#FFFFFF" opacity="0.85"/>
+  <circle cx="152" cy="132" r="2" fill="#FFFFFF" opacity="0.85"/>
+  <path d="M84 104 L108 100 M172 104 L148 100" fill="none" stroke="#B0A8C8" stroke-width="7" stroke-linecap="round"/>
+  <!-- nose -->
+  <ellipse cx="128" cy="148" rx="15" ry="12" fill="url(#nose)" stroke="#2E1A3E" stroke-width="6"/>
+  <circle cx="123" cy="144" r="4" fill="#FFFFFF" opacity="0.85"/>
+  <!-- whiskers + toothy grin -->
+  <path d="M104 168 C114 176 142 176 152 168" fill="none" stroke="#2E1A3E" stroke-width="6" stroke-linecap="round"/>
+  <path d="M118 172 L118 182 L128 174 L138 182 L138 172 Z" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M98 156 L74 148 M98 164 L74 166 M158 156 L182 148 M158 164 L182 166" fill="none" stroke="#2E1A3E" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  <ellipse cx="80" cy="146" rx="8" ry="5" fill="#FF7AB0" opacity="0.5"/>
+  <ellipse cx="176" cy="146" rx="8" ry="5" fill="#FF7AB0" opacity="0.5"/>
+</svg>

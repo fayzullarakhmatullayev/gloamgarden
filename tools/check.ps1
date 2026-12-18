@@ -46,6 +46,7 @@ Invoke-GodotStep "Unit tests" @("--headless", "--path", $root, "--script", "res:
 Invoke-GodotStep "Headless sim demo" @("--headless", "--path", $root, "--script", "res://tools/sim_demo.gd")
 Invoke-GodotStep "Sim tick benchmark" @("--headless", "--path", $root, "--script", "res://tools/sim_bench.gd")
 Invoke-GodotStep "Greybox bot playthrough" @("--headless", "--path", $root, "--script", "res://tools/greybox_demo.gd")
+Invoke-GodotStep "Slice bot playthrough (Hearthgarden 1-1 to 1-6)" @("--headless", "--path", $root, "--script", "res://tools/slice_demo.gd")
 
 # Boot the playable battle scene headless for a couple of seconds of frames and
 # fail if any script error is printed (Godot can exit 0 after script errors).

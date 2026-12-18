@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7AE0A8" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#7AE0A8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="body" cx="36%" cy="28%" r="82%">
+      <stop offset="0%" stop-color="#E4FFF2"/>
+      <stop offset="32%" stop-color="#8CE8C0"/>
+      <stop offset="68%" stop-color="#4EB8C8"/>
+      <stop offset="100%" stop-color="#5A4EB8"/>
+    </radialGradient>
+    <radialGradient id="puff" cx="38%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#FFF6D0"/>
+      <stop offset="55%" stop-color="#FFD45E"/>
+      <stop offset="100%" stop-color="#F2882E"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="122" fill="url(#aura)"/>
+  <!-- tiny feet -->
+  <ellipse cx="92" cy="216" rx="22" ry="12" fill="#4A3EA0" stroke="#2E1A3E" stroke-width="8"/>
+  <ellipse cx="164" cy="216" rx="22" ry="12" fill="#4A3EA0" stroke="#2E1A3E" stroke-width="8"/>
+  <!-- tiny arms on hips -->
+  <path d="M50 150 C30 156 24 172 32 188 C46 190 58 178 60 164 Z" fill="#5AC4C0" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M206 150 C226 156 232 172 224 188 C210 190 198 178 196 164 Z" fill="#5AC4C0" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <!-- fuse top -->
+  <path d="M128 46 C126 30 136 20 150 14" fill="none" stroke="#2E1A3E" stroke-width="13" stroke-linecap="round"/>
+  <path d="M128 46 C126 30 136 20 150 14" fill="none" stroke="#FFD45E" stroke-width="6" stroke-linecap="round"/>
+  <path d="M150 14 C140 6 152 -2 160 2 C166 -6 178 0 172 10 C180 12 178 24 166 24 C160 30 148 26 150 14 Z" fill="url(#puff)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round" transform="translate(0 4)"/>
+  <!-- swollen puffball body -->
+  <path d="M128 46 C184 46 216 84 216 134 C216 182 180 214 128 214 C76 214 40 182 40 134 C40 84 72 46 128 46 Z" fill="url(#body)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="86" cy="86" rx="24" ry="15" fill="#FFFFFF" opacity="0.45" transform="rotate(-28 86 86)"/>
+  <circle cx="74" cy="72" r="6" fill="#FFFFFF" opacity="0.85"/>
+  <!-- patch seams -->
+  <path d="M128 48 C120 90 136 140 128 212" fill="none" stroke="#2E6E8A" stroke-width="5" opacity="0.5"/>
+  <path d="M52 128 C88 144 168 144 204 128" fill="none" stroke="#2E6E8A" stroke-width="5" opacity="0.5"/>
+  <path d="M84 82 L96 88 M160 86 L172 80 M70 156 L82 162 M174 156 L186 150" fill="none" stroke="#2E1A3E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M84 82 L96 88 M160 86 L172 80 M70 156 L82 162 M174 156 L186 150" fill="none" stroke="#E4FFF2" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 5"/>
+  <!-- grumpy puffed eyes -->
+  <ellipse cx="102" cy="122" rx="16" ry="17" fill="#FFFCE0" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="154" cy="122" rx="16" ry="17" fill="#FFFCE0" stroke="#2E1A3E" stroke-width="6"/>
+  <circle cx="106" cy="125" r="8" fill="#2E8A8A"/>
+  <circle cx="150" cy="125" r="8" fill="#2E8A8A"/>
+  <circle cx="106" cy="125" r="4.4" fill="#0E2A2A"/>
+  <circle cx="150" cy="125" r="4.4" fill="#0E2A2A"/>
+  <circle cx="103" cy="120" r="3.2" fill="#FFFFFF"/>
+  <circle cx="147" cy="120" r="3.2" fill="#FFFFFF"/>
+  <path d="M80 102 L120 116" fill="none" stroke="#2E1A3E" stroke-width="8" stroke-linecap="round"/>
+  <path d="M176 102 L136 116" fill="none" stroke="#2E1A3E" stroke-width="8" stroke-linecap="round"/>
+  <!-- puffed cheeks + pout -->
+  <circle cx="72" cy="148" r="15" fill="#FF9AB0" opacity="0.45"/>
+  <circle cx="184" cy="148" r="15" fill="#FF9AB0" opacity="0.45"/>
+  <path d="M116 166 C104 162 100 150 108 144 M140 166 C152 162 156 150 148 144" fill="none" stroke="#2E1A3E" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="128" cy="162" rx="8" ry="7" fill="#3A1E5E" stroke="#2E1A3E" stroke-width="5"/>
+  <!-- fizz droplets -->
+  <g fill="#FFE066" stroke="#2E1A3E" stroke-width="4" stroke-linejoin="round">
+    <path d="M40 58 C46 48 52 50 54 40 C60 50 66 50 70 58 C62 58 58 62 54 70 C52 62 46 58 40 58 Z"/>
+    <path d="M200 64 C204 56 208 58 210 50 C214 58 220 58 222 64 C216 64 212 68 210 74 C208 68 204 64 200 64 Z"/>
+  </g>
+</svg>

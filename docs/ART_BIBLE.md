@@ -1,10 +1,12 @@
 # Art Bible — Gloamgarden
 
-**Status:** Draft v0.1 (M0) · **Date:** 2026-12-18 · Owner: to be confirmed (lead artist / art director)
+**Status:** Draft v0.2 (M2 slice notes added) · **Date:** 2026-12-18 · Owner: to be confirmed (lead artist / art director)
 
 This is the visual and audio north star for "looks better than the original": not more objects on
 screen, but **light, depth, motion, cohesion, and sound**. Everything that ships must match the
 approved style frame (see §9). The M0 title screen is a mood placeholder built on the palette below.
+§12 records what the M2 slice actually implements (hand-authored SVG sprites, procedural VFX and
+audio) so the gap between this target and the current build stays explicit.
 
 > No *Plants vs. Zombies* artwork, characters, UI, logos, or music may be used as reference for
 > asset creation. Use the mood references in §1 and the rules here.
@@ -215,7 +217,115 @@ allowed past M2 for any shipped biome.
 
 ---
 
-## 11. Do / Don't
+## 11. M2 slice implementation notes (what exists now)
+
+These are the conventions the pipeline should preserve when the slice art is upgraded to the §9
+target. All of it is in-house and project-owned (`CREDITS.md`).
+
+### 11.1 Character sprites (`src/assets/art/`)
+
+- **Files:** `flora_<kind>.svg` ×8 and `enemy_<kind>.svg` ×7, one per catalogue kind, hand-authored
+  vector illustrations. **256×256 viewBox**, fully transparent background, soft grounded shadow
+  baked as a low-opacity ellipse, thick warm-ink outlines, lantern-gold / lumen-teal rim highlights
+  on flora and `gloam_ember` eyes/spores on Gloam.
+- **Cartoon pass (2026-12-18, after playtest feedback):** all 15 sprites were redrawn as bright,
+  chunky storybook-cartoon characters — thick plum outlines (`#2E1A3E`, 6–9 px at 256), big glossy
+  eyes with white highlight dots, rosy cheek ellipses, expressive brows and mouths, saturated
+  radial/linear gradients with cel-style shine blobs. Gloam are bright characters (violet blob,
+  magenta skitter, amber-shelled barkback, lavender-pink fluffy moth with eye-spot wings, violet
+  mole with miner lamp, teal-mint bloater with fuse, plum stag with root antlers and moss), not
+  near-black silhouettes. The fixed geometry contract is unchanged: 256×256, transparent
+  background, feet anchored at y ≈ 222, no gameplay information baked into a sprite.
+- **Flyer wing mark (procedural, not baked):** `PlaceholderArt.draw_wing_badge()` draws the golden
+  wing disc (dark rim, gold fill, white two-feather glyph, optional pulsing glow ring). It is drawn
+  on flora cards whose `FloraDef.hits_flyers()` is true (Twinbell, Heartroot) and above every flying
+  Gloam in the battle view, with a pulsing gold ground ring under the flyer's shadow. The mark is
+  UI/VFX, so it always matches the simulation rules.
+- **Pivot contract:** the ground contact line sits at y ≈ 222 px (`ArtLibrary.FOOT_RATIO = 0.867`).
+  Every sprite is drawn so its "feet" touch that line; the view anchors the sprite bottom there and
+  scales to the per-kind drawn height below.
+- **Drawn heights at nominal scale** (`ArtLibrary.FLORA_HEIGHT` / `ENEMY_HEIGHT`, in 1080p pixels):
+
+| Flora | Height | Enemy | Height |
+|---|---|---|---|
+| Lanternbud | 114 | Gloamling | 100 |
+| Thistle Slinger | 116 | Skitter | 98 |
+| Bramble Bulwark | 122 | Barkback | 126 |
+| Cinderbloom | 120 | Gloam Moth | 112 |
+| Frostfern | 120 | Burrower | 108 |
+| Twinbell | 120 | Bloater | 106 |
+| Caltrop Creeper | 112 | The Rootbound Stag | 172 |
+| Heartroot | 130 | | |
+
+- **Fallback:** unknown kinds or un-imported textures return `null` from `ArtLibrary` and the view
+  draws the old procedural silhouette (`PlaceholderArt`) at the same height. The game must never
+  fail to render because an image is missing.
+- **Same textures everywhere:** card icons, HUD ability buttons, the main-menu cast row (flora
+  medallions with gold rings, enemy medallions with rose rings, Stag drawn larger) and level-select
+  portraits all use `ArtLibrary` so the cast stays consistent.
+- **What stays procedural on purpose:** reach/target indicators, projectiles, beams, pulser rings,
+  caltrop thorns, burrow/split tells, Stag telegraph lane band and chevrons, weak-point glow,
+  damage numbers, banners, screen tinting. Gameplay information is never baked into a sprite.
+
+### 11.2 Terrain, Dusk and boss tells (battle view)
+
+- **Terrain tiles** are drawn procedurally on the board from the active theme (`BattleView.THEMES`):
+  loam = lawn with subtle speckles/sprouts; stone = pale flagstones with cracks (not plantable);
+  pond = bright turquoise water with lily pads, ripples and glints (not plantable; slows ground);
+  shade = lilac turf with white drifting wisps; high ground = raised yellow-green hill with a warm
+  ridge highlight (range/speed boost). Each has a distinct silhouette/texture, not just a tint.
+- **Themes & time of day:** six themes, one per garden — `meadow_morning` (Morning), `terrace_noon`
+  (High Noon), `grove_golden` (Golden Hour), `pond_afternoon` (Afternoon), `orchard_evening`
+  (Evening), `heartwood_night` (Midnight). Each defines sky gradient, sun/moon disc tint and x
+  position, grass/stone/pond/shade/high-ground colours, road, mist and drift. The backdrop is a
+  bright storybook gradient with a soft sun/moon glow, drifting clouds, lamp-lit sandstone terrace,
+  themed road and pollen motes. A level opts in with its `theme` key; unknown keys fall back to
+  `meadow_morning`.
+- **Dusk overlays (lightened 2026-12-18):** Golden Hour = no overlay; Dusk = soft rose overlay
+  (13% opacity) with the "Dusk Falls" banner; Deep Night = gentle indigo overlay (30%) with the
+  "Deep Night" banner and a small moon glow. The HUD Dusk chip mirrors the phase name and colour.
+  Overlays stay below the readability threshold of sprites and UI, and the bright board colours
+  are chosen so the board reads clearly even under the Deep Night tint.
+- **Rootbound Stag:** a lane warning band with forward chevrons and a pulsing border marks the
+  telegraph; the boss bar (top-centre) shows name, `PHASE n`, `WINDING UP A CHARGE!`, `CHARGING!`,
+  or `STAGGERED — WEAK POINT OPEN` (gold) with a 50% phase notch on the HP track. During stagger a
+  golden weak-point glow and `WEAK POINT!` damage numbers read the ×1.5 window.
+- **Result/idle juice:** floating numbers (`-150`, `+25`, `WEAK POINT!`), `DAWNLANCE!` banner, hit
+  flashes, rings on placement/pulse/ward, Lumen collect arcs. All are driven by drained sim events.
+- **Floating numbers are a dedicated top-most layer:** every floating value is drawn after the
+  Dusk/Night tint, rain, screen flash and banner — never underneath them or underneath sprites —
+  and sits on a dark ink pill (`night_ink`, 90% opacity) with a 2 px rim in the value's own colour,
+  a soft drop shadow and a dark text outline. Font sizes are scaled 1.22× at spawn (plus ~8%
+  pop-in bounce), values hold at full opacity for ~80% of their ~1 s life before fading, and each
+  new number is staggered 30 px sideways / 20 px up from the previous one so simultaneous hits do
+  not stack into an unreadable pile. This keeps damage and reward numbers legible on top of bright
+  flower sprites (the issue reported after the first M2 playtest).
+
+### 11.3 UI
+
+- **Style:** slate-teal ink panels (lightened from `night_ink`/`dusk_violet` on 2026-12-18 so the
+  HUD feels friendly rather than dark), bone text, gold accents for primary actions, teal for Lumen,
+  amber for warnings, rose for danger. Cards are rounded panels with the sprite portrait, name,
+  cost gem and cooldown veil; air-capable cards add the golden wing mark (pulsing frame while a
+  flyer is alive); unaffordable cards dim lightly (36% veil). Ability buttons carry a small drawn
+  glyph.
+- **Typography:** still the Godot default embedded font; the two SIL OFL families planned for M2 are
+  **not yet chosen** — open before the Steam page.
+- **Responsive bottom bar:** card width scales with card count (5–6 cards 204 px, 7 cards 189 px,
+  8 cards 165 px, minimum 120 px) so cost and names never clip; the hint panel never drops below
+  360 px and auto-fits its text.
+
+### 11.4 Audio (current)
+
+- Procedural synthesis only (`src/audio/sfx_director.gd`): 46 short effects plus a 16-second
+  looping music bed generated at 22.05 kHz mono 16-bit. The `Audio` static bridge is the only call
+  site. This covers the feedback layer (planting, shots, hits, waves, Dusk, boss, abilities, UI)
+  but is **not** the adaptive score or recorded ambience described in §10; the music-bus structure
+  (`Music` / `SFX` / `Ambience` / `UI`) is already in place for that upgrade.
+
+---
+
+## 12. Do / Don't
 
 **Do**
 - Protect the readability of the gameplay plane above all.

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF9A5A" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#FF9A5A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shell" cx="36%" cy="26%" r="84%">
+      <stop offset="0%" stop-color="#FFE4B8"/>
+      <stop offset="34%" stop-color="#E8A25E"/>
+      <stop offset="70%" stop-color="#B4603A"/>
+      <stop offset="100%" stop-color="#7E3A2E"/>
+    </radialGradient>
+    <radialGradient id="face" cx="38%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#F6D2B0"/>
+      <stop offset="50%" stop-color="#C88258"/>
+      <stop offset="100%" stop-color="#8E4A3A"/>
+    </radialGradient>
+    <linearGradient id="tusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFE0A8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="130" r="122" fill="url(#aura)"/>
+  <!-- stubby legs -->
+  <path d="M72 206 C66 222 72 226 86 226 L104 226 L104 200 Z" fill="#8E4A3A" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M184 206 C190 222 184 226 170 226 L152 226 L152 200 Z" fill="#8E4A3A" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <!-- big acorn/bark shell -->
+  <path d="M128 26 C186 26 214 72 212 126 C210 174 180 206 128 206 C76 206 46 174 44 126 C42 72 70 26 128 26 Z" fill="url(#shell)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <!-- bark plates -->
+  <path d="M128 30 C124 72 124 114 128 150" fill="none" stroke="#6E3226" stroke-width="5" opacity="0.55"/>
+  <path d="M66 88 C92 100 110 100 128 92 C146 100 164 100 190 88" fill="none" stroke="#6E3226" stroke-width="5" opacity="0.55"/>
+  <path d="M56 136 C84 148 106 148 128 140 C150 148 172 148 200 136" fill="none" stroke="#6E3226" stroke-width="5" opacity="0.55"/>
+  <ellipse cx="88" cy="64" rx="22" ry="13" fill="#FFFFFF" opacity="0.4" transform="rotate(-28 88 64)"/>
+  <!-- acorn cap / stem -->
+  <path d="M128 26 C122 12 128 4 142 2 C142 14 138 22 134 28 Z" fill="#8E4A3A" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <!-- face peeking under shell rim -->
+  <path d="M64 140 C64 120 90 112 128 112 C166 112 192 120 192 140 C192 172 168 194 128 194 C88 194 64 172 64 140 Z" fill="url(#face)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <!-- angry glowing eyes -->
+  <ellipse cx="102" cy="148" rx="18" ry="17" fill="#F6FFB0" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="154" cy="148" rx="18" ry="17" fill="#F6FFB0" stroke="#2E1A3E" stroke-width="6"/>
+  <circle cx="106" cy="151" r="8" fill="#C45A1E"/>
+  <circle cx="150" cy="151" r="8" fill="#C45A1E"/>
+  <circle cx="106" cy="151" r="4.4" fill="#3A1A0A"/>
+  <circle cx="150" cy="151" r="4.4" fill="#3A1A0A"/>
+  <circle cx="102" cy="145" r="3.4" fill="#FFFFFF"/>
+  <circle cx="146" cy="145" r="3.4" fill="#FFFFFF"/>
+  <path d="M80 128 L120 140" fill="none" stroke="#2E1A3E" stroke-width="8" stroke-linecap="round"/>
+  <path d="M176 128 L136 140" fill="none" stroke="#2E1A3E" stroke-width="8" stroke-linecap="round"/>
+  <!-- underbite mouth with tusks -->
+  <path d="M98 174 C110 184 146 184 158 174 C146 186 110 186 98 174 Z" fill="#4A1E1E" stroke="#2E1A3E" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M98 172 C92 162 98 154 108 152 C108 162 106 170 102 176 Z" fill="url(#tusk)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M158 172 C164 162 158 154 148 152 C148 162 150 170 154 176 Z" fill="url(#tusk)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="82" cy="170" rx="9" ry="6" fill="#FF7A6A" opacity="0.45"/>
+  <ellipse cx="174" cy="170" rx="9" ry="6" fill="#FF7A6A" opacity="0.45"/>
+</svg>

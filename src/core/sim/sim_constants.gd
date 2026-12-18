@@ -10,7 +10,7 @@ extends RefCounted
 ## - The threshold (the garden steps / Wardstones) is at x <= 0.
 ## - Enemies enter from the right at x = 9500 (just past column 8).
 
-const SIM_VERSION: int = 2
+const SIM_VERSION: int = 3
 
 const TICK_RATE: int = 60
 const GRID_LANES: int = 5
@@ -33,6 +33,48 @@ const FLORA_CONTACT_OFFSET: int = 750
 const PROJECTILE_HIT_RADIUS: int = 200
 ## Direct projectiles are removed once they pass this x without hitting anything.
 const PROJECTILE_DESPAWN_X: int = 10200
+
+## M2 — targeting range for projectile-armed flora, measured from the flora's
+## plot center to the enemy's pos_x (inclusive). High ground adds +1 column.
+const BASE_TARGET_RANGE: int = 8000
+const HIGH_GROUND_RANGE_BONUS: int = 1000
+## M2 — high-ground projectile speed multiplier (23/20 = +15%).
+const HIGH_GROUND_SPEED_NUM: int = 23
+const HIGH_GROUND_SPEED_DEN: int = 20
+
+## M2 — chilled enemies move at 2/3 speed (integer floor, minimum 1).
+const CHILL_SPEED_NUM: int = 2
+const CHILL_SPEED_DEN: int = 3
+## M2 — moonlit bonus for Frostfern (chill duration) and Heartroot (charge time).
+const MOONLIT_CHILL_NUM: int = 3
+const MOONLIT_CHILL_DEN: int = 2
+## M2 — ground enemies in a pond cell move at half speed (minimum 1).
+const POND_SPEED_DIVISOR: int = 2
+## M2 — Gloam regeneration in SHADE cells: +1 HP every 20 ticks.
+const SHADE_REGEN_INTERVAL_TICKS: int = 20
+const SHADE_REGEN_AMOUNT: int = 1
+## M2 — Deep Night: non-boss Gloam gain +1 speed.
+const DEEP_NIGHT_SPEED_BONUS: int = 1
+## M2 — mini-boss weak point: staggered chargers take 3/2 damage, armor ignored.
+const WEAK_POINT_DAMAGE_NUM: int = 3
+const WEAK_POINT_DAMAGE_DEN: int = 2
+
+## Dusk cycle phases.
+const DUSK_GOLDEN_HOUR: int = 0
+const DUSK_DUSK: int = 1
+const DUSK_DEEP_NIGHT: int = 2
+
+
+static func dusk_phase_name(phase: int) -> String:
+	match phase:
+		DUSK_GOLDEN_HOUR:
+			return "golden_hour"
+		DUSK_DUSK:
+			return "dusk"
+		DUSK_DEEP_NIGHT:
+			return "deep_night"
+		_:
+			return "unknown"
 
 
 static func seconds_to_ticks(seconds: float) -> int:

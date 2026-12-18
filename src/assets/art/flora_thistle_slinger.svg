@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9BFFD6" stop-opacity="0.50"/>
+      <stop offset="100%" stop-color="#9BFFD6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="head" cx="38%" cy="30%" r="78%">
+      <stop offset="0%" stop-color="#E6FFF2"/>
+      <stop offset="40%" stop-color="#7CE3B0"/>
+      <stop offset="78%" stop-color="#3DB884"/>
+      <stop offset="100%" stop-color="#1E8A6C"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7FDD66"/>
+      <stop offset="100%" stop-color="#239246"/>
+    </linearGradient>
+    <linearGradient id="petal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#B4F7D8"/>
+      <stop offset="100%" stop-color="#4CC196"/>
+    </linearGradient>
+    <radialGradient id="pod" cx="38%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#FFFCE0"/>
+      <stop offset="50%" stop-color="#FFD44E"/>
+      <stop offset="100%" stop-color="#E88A1E"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="130" r="118" fill="url(#glow)"/>
+  <!-- base leaves -->
+  <path d="M128 222 C94 218 58 200 40 164 C78 164 112 182 128 208 Z" fill="url(#leaf)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M128 222 C162 218 198 200 216 164 C178 164 144 182 128 208 Z" fill="url(#leaf)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M72 184 C92 190 110 198 120 208" fill="none" stroke="#D8FFB0" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+  <path d="M184 184 C164 190 146 198 136 208" fill="none" stroke="#D8FFB0" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+  <!-- stem -->
+  <path d="M116 222 C116 198 120 176 122 156 L134 156 C136 176 140 198 140 222 Z" fill="#2FA26E" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <!-- big leaf hand -->
+  <path d="M122 186 C92 186 64 172 50 142 C82 138 110 156 124 178 Z" fill="url(#leaf)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <!-- thorn crown (back) -->
+  <g fill="url(#petal)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round">
+    <path d="M128 22 L150 82 L106 82 Z"/>
+    <path d="M60 42 L112 86 L82 106 Z"/>
+    <path d="M196 42 L144 86 L174 106 Z"/>
+    <path d="M26 88 L84 104 L60 136 Z"/>
+    <path d="M230 88 L172 104 L196 136 Z"/>
+  </g>
+  <!-- round head -->
+  <circle cx="128" cy="124" r="56" fill="url(#head)" stroke="#2E1A3E" stroke-width="8"/>
+  <!-- highlight -->
+  <ellipse cx="104" cy="102" rx="15" ry="20" fill="#FFFFFF" opacity="0.55" transform="rotate(-20 104 102)"/>
+  <circle cx="100" cy="92" r="5.5" fill="#FFFFFF" opacity="0.95"/>
+  <!-- spiky fringe (front) -->
+  <g fill="url(#petal)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round">
+    <path d="M106 72 L128 30 L150 72 L128 84 Z"/>
+    <path d="M70 82 L46 58 L92 88 Z"/>
+    <path d="M186 82 L210 58 L164 88 Z"/>
+  </g>
+  <!-- face: confident eyes -->
+  <ellipse cx="106" cy="126" rx="14" ry="17" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <ellipse cx="150" cy="126" rx="14" ry="17" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <circle cx="111" cy="129" r="8.5" fill="#1F6E58"/>
+  <circle cx="145" cy="129" r="8.5" fill="#1F6E58"/>
+  <circle cx="111" cy="129" r="4.8" fill="#10261F"/>
+  <circle cx="145" cy="129" r="4.8" fill="#10261F"/>
+  <circle cx="108" cy="124" r="3.4" fill="#FFFFFF"/>
+  <circle cx="142" cy="124" r="3.4" fill="#FFFFFF"/>
+  <circle cx="114" cy="133" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="148" cy="133" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+  <!-- brows + smirk -->
+  <path d="M90 102 L116 108" fill="none" stroke="#2E1A3E" stroke-width="6" stroke-linecap="round"/>
+  <path d="M166 102 L140 108" fill="none" stroke="#2E1A3E" stroke-width="6" stroke-linecap="round"/>
+  <path d="M112 148 C122 160 140 160 150 146" fill="none" stroke="#2E1A3E" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="84" cy="150" rx="9" ry="6" fill="#FF8A80" opacity="0.5"/>
+  <ellipse cx="172" cy="150" rx="9" ry="6" fill="#FF8A80" opacity="0.5"/>
+  <!-- sling arm on the right, holding the golden seed pod -->
+  <path d="M172 142 C198 140 212 122 216 100" fill="none" stroke="#2E1A3E" stroke-width="14" stroke-linecap="round"/>
+  <path d="M172 142 C198 140 212 122 216 100" fill="none" stroke="#57C79A" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="218" cy="92" rx="17" ry="21" fill="#2E9E78" stroke="#2E1A3E" stroke-width="7"/>
+  <circle cx="218" cy="90" r="10.5" fill="url(#pod)" stroke="#2E1A3E" stroke-width="5"/>
+  <circle cx="214" cy="85" r="3.4" fill="#FFFFFF" opacity="0.95"/>
+  <path d="M206 96 L218 82 L230 96" fill="none" stroke="#2E1A3E" stroke-width="5" stroke-linecap="round"/>
+</svg>

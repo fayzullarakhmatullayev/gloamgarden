@@ -7,9 +7,11 @@ extends RefCounted
 ## input devices, scene nodes, engine physics, or unseeded randomness.
 ## See docs/RULES_SPEC.md for the authoritative tick contract.
 ##
-## M1 scope: M0 rules plus flora placement/cards, Lanternbud production,
-## Thistle Slinger direct shots, Cinderbloom lobbed splash, Bramble Bulwark
-## blocking, enemy bites, waves, and victory.
+## M2 scope (SIM_VERSION 3): M1 rules plus terrain effects, the Dusk cycle,
+## chill status, flying / burrowing / splitting / charging enemies, pulser /
+## hazard / twin-shooter / beam flora, and Heartwood abilities (Dawnlance,
+## Raincall). M1 levels (no terrain rows, no dusk, no abilities) keep their
+## exact behaviour apart from the shared range/projectile rules.
 
 # --- Event names ---
 const EVENT_ENEMY_SPAWNED: StringName = &"enemy_spawned"
@@ -31,6 +33,19 @@ const EVENT_WAVE_STARTED: StringName = &"wave_started"
 const EVENT_WAVE_CLEARED: StringName = &"wave_cleared"
 const EVENT_BATTLE_WON: StringName = &"battle_won"
 const EVENT_COMMAND_REJECTED: StringName = &"command_rejected"
+# --- M2 events ---
+const EVENT_DUSK_CHANGED: StringName = &"dusk_changed"
+const EVENT_FLORA_PULSED: StringName = &"flora_pulsed"        ## Frostfern chill pulse / Caltrop thorn pulse
+const EVENT_BEAM_FIRED: StringName = &"beam_fired"            ## Heartroot piercing beam
+const EVENT_FLORA_HEALED: StringName = &"flora_healed"        ## Raincall
+const EVENT_ABILITY_USED: StringName = &"ability_used"
+const EVENT_ENEMY_BURROWED: StringName = &"enemy_burrowed"
+const EVENT_ENEMY_SPLIT: StringName = &"enemy_split"          ## Bloater: pending children scheduled
+const EVENT_BOSS_TELEGRAPH: StringName = &"boss_telegraph"
+const EVENT_BOSS_CHARGE_STARTED: StringName = &"boss_charge_started"
+const EVENT_BOSS_IMPACT: StringName = &"boss_impact"
+const EVENT_BOSS_STAGGERED: StringName = &"boss_staggered"
+const EVENT_BOSS_PHASE_CHANGED: StringName = &"boss_phase_changed"
 
 # --- Public state (read-only by convention; mutate only through commands) ---
 var current_tick: int = 0
@@ -72,9 +87,17 @@ var _lumen_interval: int = 600
 var _lumen_ttl: int = 480
 var _lumen_value: int = SimConstants.DEFAULT_LUMEN_VALUE
 var _lumen_max_drops: int = 12
+# M2 configuration
+var _dusk_tick: int = 0           ## first tick of Dusk; <= 0 disables the Dusk cycle
+var _deep_night_tick: int = 0     ## first tick of Deep Night; <= _dusk_tick means no Deep Night
+var _ability_defs: Dictionary = {}   ## ability name -> definition Dictionary
 
 # --- Internal runtime state ---
 var _next_lumen_tick: int = 180
+var _last_dusk_phase: int = SimConstants.DUSK_GOLDEN_HOUR
+var _ability_ready_tick: Dictionary = {}
+var _pending_children: Array[Dictionary] = []
+var _next_pending_order: int = 0
 var _next_enemy_id: int = 1
 var _next_drop_id: int = 1
 var _next_flora_id: int = 1
@@ -102,10 +125,36 @@ var _events: Array[SimEvent] = []
 ##   lumen_ttl_ticks: int = 480        (8 seconds)
 ##   lumen_value: int = 25
 ##   lumen_max_drops: int = 12
+##   terrain_rows: Array[String]       (5 rows x 9 chars; codes in SimGrid.TERRAIN_CHARS)
+##   dusk_tick: int = 0                (first tick of Dusk; <= 0 disables the Dusk cycle)
+##   deep_night_tick: int = 0          (first tick of Deep Night; <= dusk_tick = Dusk lasts to the end)
+##   abilities: Dictionary             (name -> {cooldown_ticks, ...}; see M2Catalog.abilities())
 func _init(seed_value: int, config: Dictionary = {}) -> void:
 	rng = SimRng.new(seed_value, int(config.get("rng_stream", 0)))
-	grid = SimGrid.new()
+	var terrain_rows: Variant = config.get("terrain_rows", null)
+	if terrain_rows is Array:
+		grid = SimGrid.from_rows(terrain_rows)
+	else:
+		grid = SimGrid.new()
 	_lanes = grid.lanes()
+
+	_dusk_tick = int(config.get("dusk_tick", 0))
+	if _dusk_tick < 1:
+		_dusk_tick = 0
+		_deep_night_tick = 0
+	else:
+		_deep_night_tick = int(config.get("deep_night_tick", 0))
+		if _deep_night_tick <= _dusk_tick:
+			_deep_night_tick = 0
+
+	var abilities_raw: Variant = config.get("abilities", null)
+	if abilities_raw is Dictionary:
+		for key in abilities_raw:
+			var entry: Variant = abilities_raw[key]
+			if entry is Dictionary:
+				var ability_name: StringName = StringName(str(key))
+				_ability_defs[ability_name] = (entry as Dictionary).duplicate(true)
+				_ability_ready_tick[ability_name] = 0
 
 	_enemy_speed_default = maxi(int(config.get("enemy_speed", SimConstants.DEFAULT_ENEMY_SPEED)), 1)
 	lumen = maxi(int(config.get("starting_lumen", 0)), 0)
@@ -155,6 +204,7 @@ func tick() -> void:
 		return
 
 	current_tick += 1
+	_process_dusk_transition()
 	_process_commands()
 	_process_wave_starts()
 	_process_spawns()
@@ -248,6 +298,59 @@ func get_card_cooldown_remaining(kind: StringName) -> int:
 	return maxi(get_card_ready_tick(kind) - current_tick, 0)
 
 
+## Current Dusk cycle phase: SimConstants.DUSK_GOLDEN_HOUR, DUSK_DUSK or
+## DUSK_DEEP_NIGHT. Always GOLDEN_HOUR when the level has no Dusk cycle.
+func get_dusk_phase() -> int:
+	if _dusk_tick <= 0 or current_tick < _dusk_tick:
+		return SimConstants.DUSK_GOLDEN_HOUR
+	if _deep_night_tick > 0 and current_tick >= _deep_night_tick:
+		return SimConstants.DUSK_DEEP_NIGHT
+	return SimConstants.DUSK_DUSK
+
+
+func get_dusk_phase_name() -> String:
+	return SimConstants.dusk_phase_name(get_dusk_phase())
+
+
+## True from Dusk onward (phases where the moonlit Flora bonus applies).
+func is_after_dusk() -> bool:
+	return get_dusk_phase() >= SimConstants.DUSK_DUSK
+
+
+func has_ability(ability: StringName) -> bool:
+	return _ability_defs.has(ability)
+
+
+## Definition dictionary for an ability, or an empty dictionary when the level
+## does not offer it.
+func get_ability_def(ability: StringName) -> Dictionary:
+	return _ability_defs.get(ability, {})
+
+
+func get_ability_ready_tick(ability: StringName) -> int:
+	return int(_ability_ready_tick.get(ability, 0))
+
+
+## Ticks until the ability can be used again (0 when ready). Returns -1 when
+## the level does not offer the ability.
+func get_ability_cooldown_remaining(ability: StringName) -> int:
+	if not _ability_defs.has(ability):
+		return -1
+	return maxi(get_ability_ready_tick(ability) - current_tick, 0)
+
+
+## Presentation helper (read-only): fraction 0..1 of a beam flora's charge
+## still remaining, or 0.0 when it is fully charged / not a beam flora.
+func get_flora_charge_fraction(plant: SimFlora) -> float:
+	if plant == null or plant.charge_timer <= 0:
+		return 0.0
+	var def: FloraDef = _flora_defs.get(plant.kind, null) as FloraDef
+	if def == null or def.behavior != &"beam":
+		return 0.0
+	var total: int = maxi(maxi(def.charge_ticks, def.dusk_charge_ticks), 1)
+	return clampf(float(plant.charge_timer) / float(total), 0.0, 1.0)
+
+
 ## Returns &"" when `kind` may be planted at (lane, column) right now, otherwise
 ## one of: unknown_flora, not_in_loadout, out_of_bounds, not_plantable,
 ## cell_occupied, card_recharging, not_enough_lumen.
@@ -326,6 +429,21 @@ func get_state_hash() -> String:
 	h.add_int(_next_lumen_tick)
 	h.add_int(rng.state_value())
 	h.add_int(rng.inc_value())
+	h.add_int(_dusk_tick)
+	h.add_int(_deep_night_tick)
+	h.add_int(get_dusk_phase())
+	h.add_int(_next_pending_order)
+	for pending in _pending_children:
+		h.add_int(int(pending["resolve_tick"]))
+		h.add_int(int(pending["order"]))
+		h.add_string(String(pending["kind"]))
+		h.add_int(int(pending["lane"]))
+		h.add_int(int(pending["pos_x"]))
+		h.add_int(int(pending["wave_index"]))
+		h.add_int(int(pending["parent_id"]))
+	for ability_name in _ability_defs:
+		h.add_string(String(ability_name))
+		h.add_int(int(_ability_ready_tick.get(ability_name, 0)))
 
 	for kind in loadout:
 		h.add_string(String(kind))
@@ -371,6 +489,8 @@ func _hash_flora(h: SimStateHash) -> void:
 		h.add_bool(plant.alive)
 		h.add_int(plant.attack_cooldown)
 		h.add_int(plant.produce_timer)
+		h.add_bool(plant.alt_adjacent)
+		h.add_int(plant.charge_timer)
 
 
 func _hash_projectiles(h: SimStateHash) -> void:
@@ -389,6 +509,7 @@ func _hash_projectiles(h: SimStateHash) -> void:
 		h.add_int(shot.total_flight_ticks)
 		h.add_int(shot.splash_radius)
 		h.add_bool(shot.ignores_armor)
+		h.add_bool(shot.hits_air)
 		h.add_bool(shot.is_lobbed)
 
 
@@ -407,6 +528,15 @@ func _hash_enemies(h: SimStateHash) -> void:
 		h.add_int(enemy.armor)
 		h.add_int(enemy.wave_index)
 		h.add_bool(enemy.alive)
+		h.add_string(String(enemy.behavior))
+		h.add_bool(enemy.flying)
+		h.add_int(enemy.spawn_tick)
+		h.add_int(enemy.chill_ticks_left)
+		h.add_bool(enemy.burrow_used)
+		h.add_int(enemy.boss_state)
+		h.add_int(enemy.boss_phase)
+		h.add_int(enemy.boss_timer)
+		h.add_int(enemy.boss_summon_timer)
 
 
 # ---------------------------------------------------------------------------
@@ -429,6 +559,8 @@ func _execute_command(command: Dictionary) -> void:
 			_cmd_plant_flora(command)
 		&"shovel":
 			_cmd_shovel(command)
+		&"use_ability":
+			_cmd_use_ability(command)
 		_:
 			_emit(EVENT_COMMAND_REJECTED, {"type": type, "reason": "unknown_command"})
 
@@ -493,6 +625,8 @@ func _cmd_plant_flora(command: Dictionary) -> void:
 	plant.alive = true
 	plant.attack_cooldown = 0
 	plant.produce_timer = maxi(def.first_produce_ticks, 0) if def.behavior == &"producer" else -1
+	plant.alt_adjacent = false
+	plant.charge_timer = _beam_charge_duration(def) if def.behavior == &"beam" else 0
 	flora.append(plant)
 	flora_planted_count += 1
 
@@ -533,6 +667,105 @@ func _cmd_shovel(command: Dictionary) -> void:
 	})
 
 
+## use_ability {ability, lane?}
+## Rejections: unknown_ability, invalid_lane, ability_not_ready.
+func _cmd_use_ability(command: Dictionary) -> void:
+	var ability: StringName = StringName(str(command.get("ability", "")))
+	var rejection: StringName = &""
+	if not _ability_defs.has(ability):
+		rejection = &"unknown_ability"
+	elif current_tick < get_ability_ready_tick(ability):
+		rejection = &"ability_not_ready"
+	var lane: int = int(command.get("lane", -1))
+	if rejection == &"" and ability == &"dawnlance" and (lane < 0 or lane >= _lanes):
+		rejection = &"invalid_lane"
+	if rejection != &"":
+		_emit(EVENT_COMMAND_REJECTED, {
+			"type": &"use_ability",
+			"reason": rejection,
+			"ability": ability,
+			"lane": lane,
+		})
+		return
+
+	var def: Dictionary = _ability_defs[ability]
+	_ability_ready_tick[ability] = current_tick + maxi(int(def.get("cooldown_ticks", 0)), 0)
+
+	match ability:
+		&"dawnlance":
+			_cmd_dawnlance(lane, def)
+		&"raincall":
+			_cmd_raincall(def)
+		_:
+			pass
+
+
+func _cmd_dawnlance(lane: int, def: Dictionary) -> void:
+	var damage: int = maxi(int(def.get("damage", 150)), 1)
+	var ignores_armor: bool = bool(def.get("ignores_armor", true))
+	var targets: Array[SimEnemy] = []
+	var hit_ids: Array[int] = []
+	for enemy in enemies:
+		if enemy.alive and enemy.lane == lane:
+			targets.append(enemy)
+			hit_ids.append(enemy.id)
+	_emit(EVENT_ABILITY_USED, {
+		"ability": &"dawnlance",
+		"lane": lane,
+		"hit_enemy_ids": hit_ids,
+		"damage": damage,
+		"cooldown_ticks": maxi(int(def.get("cooldown_ticks", 0)), 0),
+	})
+	for enemy in targets:
+		_damage_enemy(enemy, damage, ignores_armor, &"dawnlance", 0)
+
+
+func _cmd_raincall(def: Dictionary) -> void:
+	var heal_percent: int = maxi(int(def.get("heal_percent", 35)), 0)
+	var chill_ticks: int = maxi(int(def.get("chill_ticks", 240)), 0)
+	var healed_ids: Array[int] = []
+	for plant in flora:
+		if not plant.alive or plant.hp >= plant.max_hp:
+			continue
+		var heal: int = maxi((plant.max_hp * heal_percent) / 100, 1)
+		var before: int = plant.hp
+		plant.hp = mini(plant.hp + heal, plant.max_hp)
+		var gained: int = plant.hp - before
+		if gained > 0:
+			healed_ids.append(plant.id)
+			_emit(EVENT_FLORA_HEALED, {
+				"flora_id": plant.id,
+				"kind": plant.kind,
+				"lane": plant.lane,
+				"column": plant.column,
+				"x": plant.pos_x,
+				"amount": gained,
+				"hp": plant.hp,
+			})
+	var chilled_ids: Array[int] = []
+	for enemy in enemies:
+		if enemy.alive and _apply_chill(enemy, chill_ticks):
+			chilled_ids.append(enemy.id)
+	_emit(EVENT_ABILITY_USED, {
+		"ability": &"raincall",
+		"healed_flora_ids": healed_ids,
+		"chilled_enemy_ids": chilled_ids,
+		"chill_ticks": chill_ticks,
+		"cooldown_ticks": maxi(int(def.get("cooldown_ticks", 0)), 0),
+	})
+
+
+func _process_dusk_transition() -> void:
+	var phase: int = get_dusk_phase()
+	if phase != _last_dusk_phase:
+		_last_dusk_phase = phase
+		_emit(EVENT_DUSK_CHANGED, {
+			"phase": phase,
+			"name": SimConstants.dusk_phase_name(phase),
+			"tick": current_tick,
+		})
+
+
 func _process_wave_starts() -> void:
 	for wave in waves:
 		if not bool(wave["started"]) and int(wave["start_tick"]) <= current_tick:
@@ -546,12 +779,32 @@ func _process_wave_starts() -> void:
 
 
 func _process_spawns() -> void:
+	# 1. Due pending children (Bloater splits, mini-boss summons) in scheduling order.
+	var i: int = 0
+	while i < _pending_children.size():
+		var pending: Dictionary = _pending_children[i]
+		if int(pending["resolve_tick"]) > current_tick:
+			i += 1
+			continue
+		_pending_children.remove_at(i)
+		var spec: Dictionary = _resolve_spawn_spec({
+			"kind": String(pending["kind"]),
+			"lane": int(pending["lane"]),
+			"x": int(pending["pos_x"]),
+		}, current_tick)
+		if spec.is_empty():
+			continue
+		spec["wave_index"] = int(pending["wave_index"])
+		spec["parent_id"] = int(pending["parent_id"])
+		_spawn_enemy(spec)
+
+	# 2. Regular raw / wave spawns in (tick, order) order.
 	while _next_spawn_index < _spawns.size():
-		var spec: Dictionary = _spawns[_next_spawn_index]
-		if int(spec["tick"]) > current_tick:
+		var queued: Dictionary = _spawns[_next_spawn_index]
+		if int(queued["tick"]) > current_tick:
 			break
 		_next_spawn_index += 1
-		_spawn_enemy(spec)
+		_spawn_enemy(queued)
 
 
 func _spawn_enemy(spec: Dictionary) -> void:
@@ -570,6 +823,19 @@ func _spawn_enemy(spec: Dictionary) -> void:
 	enemy.armor = int(spec["armor"])
 	enemy.wave_index = int(spec["wave_index"])
 	enemy.alive = true
+	enemy.spawn_tick = current_tick
+	enemy.chill_ticks_left = 0
+	enemy.burrow_used = false
+
+	var def: EnemyDef = _enemy_defs.get(enemy.kind, null) as EnemyDef
+	if def != null:
+		enemy.behavior = def.behavior
+		enemy.flying = def.flying
+	if enemy.behavior == &"charger" and def != null:
+		enemy.boss_state = SimEnemy.BOSS_WALK
+		enemy.boss_phase = 1
+		enemy.boss_timer = maxi(def.first_charge_ticks, 0)
+		enemy.boss_summon_timer = maxi(def.summon_interval_ticks, 0)
 
 	enemies_spawned += 1
 	enemies.append(enemy)
@@ -586,7 +852,11 @@ func _spawn_enemy(spec: Dictionary) -> void:
 		"hp": enemy.hp,
 		"max_hp": enemy.max_hp,
 		"speed": enemy.speed,
+		"armor": enemy.armor,
+		"behavior": enemy.behavior,
+		"flying": enemy.flying,
 		"wave_index": enemy.wave_index,
+		"parent_id": int(spec.get("parent_id", 0)),
 	})
 
 
@@ -620,7 +890,7 @@ func _step_lumen() -> void:
 			var lane: int = rng.next_int(_lanes)
 			var column: int = rng.next_int(SimConstants.GRID_COLUMNS)
 			_spawn_lumen_drop(lane, SimConstants.column_center_x(column), _lumen_value, _lumen_ttl, &"sky", 0)
-		_next_lumen_tick += _lumen_interval
+		_next_lumen_tick += _sky_lumen_interval()
 
 	# 2. Expire drops that reached their TTL (sky and producer drops alike).
 	#    Commands already ran this tick, so a drop may still be collected on its
@@ -655,8 +925,16 @@ func _update_flora() -> void:
 				_update_producer(plant, def)
 			&"shooter":
 				_update_shooter(plant, def)
+			&"twin_shooter":
+				_update_twin_shooter(plant, def)
 			&"lobber":
 				_update_lobber(plant, def)
+			&"pulser":
+				_update_pulser(plant, def)
+			&"hazard":
+				_update_hazard(plant, def)
+			&"beam":
+				_update_beam(plant, def)
 			_:
 				pass  # blockers just sit there
 
@@ -671,19 +949,54 @@ func _update_producer(plant: SimFlora, def: FloraDef) -> void:
 	if _lumen_max_drops <= 0 or lumen_drops.size() >= _lumen_max_drops:
 		plant.produce_timer = 1
 		return
-	_spawn_lumen_drop(plant.lane, plant.pos_x, def.produce_value, _lumen_ttl, &"lanternbud", plant.id)
+	var value: int = def.produce_value
+	if grid.get_terrain(plant.lane, plant.column) == SimGrid.Terrain.SHADE:
+		value = maxi(value / 2, 1)
+	_spawn_lumen_drop(plant.lane, plant.pos_x, value, _lumen_ttl, &"lanternbud", plant.id)
 	plant.produce_timer = maxi(def.produce_interval_ticks, 1)
 
 
-func _find_target_for_flora(plant: SimFlora) -> SimEnemy:
-	# Nearest-to-threshold living enemy in the same lane, to the right of the flora.
-	# Ties keep the earlier enemy in array order (strict '<').
+## Sky Lumen interval adjusted for the Dusk cycle (slower at night).
+func _sky_lumen_interval() -> int:
+	match get_dusk_phase():
+		SimConstants.DUSK_DUSK:
+			return maxi((_lumen_interval * 3) / 2, 1)
+		SimConstants.DUSK_DEEP_NIGHT:
+			return maxi(_lumen_interval * 2, 1)
+		_:
+			return _lumen_interval
+
+
+## Heartroot charge duration for a charge that begins now (moonlit bonus after Dusk).
+func _beam_charge_duration(def: FloraDef) -> int:
+	if is_after_dusk() and def.dusk_charge_ticks > 0:
+		return maxi(def.dusk_charge_ticks, 1)
+	return maxi(def.charge_ticks, 1)
+
+
+func _is_high_ground(plant: SimFlora) -> bool:
+	return grid.get_terrain(plant.lane, plant.column) == SimGrid.Terrain.HIGH_GROUND
+
+
+## Inclusive maximum enemy x this flora can target (base range + high-ground bonus).
+func _flora_max_target_x(plant: SimFlora) -> int:
+	var max_x: int = plant.pos_x + SimConstants.BASE_TARGET_RANGE
+	if _is_high_ground(plant):
+		max_x += SimConstants.HIGH_GROUND_RANGE_BONUS
+	return max_x
+
+
+## Nearest-to-threshold living enemy in `lane` with min_x < pos_x <= max_x.
+## Flying enemies are skipped unless `hits_air`. Ties keep array order (strict '<').
+func _nearest_enemy_in_lane(lane: int, min_x_exclusive: int, max_x_inclusive: int, hits_air: bool) -> SimEnemy:
 	var best: SimEnemy = null
 	var best_x: int = 0
 	for enemy in enemies:
-		if not enemy.alive or enemy.lane != plant.lane:
+		if not enemy.alive or enemy.lane != lane:
 			continue
-		if enemy.pos_x <= plant.pos_x:
+		if enemy.flying and not hits_air:
+			continue
+		if enemy.pos_x <= min_x_exclusive or enemy.pos_x > max_x_inclusive:
 			continue
 		if best == null or enemy.pos_x < best_x:
 			best = enemy
@@ -691,25 +1004,28 @@ func _find_target_for_flora(plant: SimFlora) -> SimEnemy:
 	return best
 
 
-func _update_shooter(plant: SimFlora, def: FloraDef) -> void:
-	if plant.attack_cooldown > 0:
-		return
-	var target: SimEnemy = _find_target_for_flora(plant)
-	if target == null:
-		return
+func _find_target_for_flora(plant: SimFlora, def: FloraDef) -> SimEnemy:
+	return _nearest_enemy_in_lane(plant.lane, plant.pos_x, _flora_max_target_x(plant), def.hits_air)
+
+
+func _spawn_direct_shot(plant: SimFlora, def: FloraDef, target: SimEnemy, lane: int) -> void:
+	var speed: int = maxi(def.projectile_speed, 1)
+	if _is_high_ground(plant):
+		speed = maxi((speed * SimConstants.HIGH_GROUND_SPEED_NUM) / SimConstants.HIGH_GROUND_SPEED_DEN, speed)
 	var shot := SimProjectile.new()
 	shot.id = _next_projectile_id
 	_next_projectile_id += 1
 	shot.kind = def.projectile_kind
-	shot.lane = plant.lane
+	shot.lane = lane
 	shot.start_x = plant.pos_x + 120
 	shot.pos_x = shot.start_x
-	shot.speed = maxi(def.projectile_speed, 1)
+	shot.speed = speed
 	shot.damage = def.damage
 	shot.source_flora_id = plant.id
 	shot.target_id = target.id
 	shot.is_lobbed = false
 	shot.ignores_armor = def.ignores_armor
+	shot.hits_air = def.hits_air
 	shot.splash_radius = 0
 	projectiles.append(shot)
 	projectiles_fired_count += 1
@@ -725,12 +1041,54 @@ func _update_shooter(plant: SimFlora, def: FloraDef) -> void:
 	})
 
 
+func _update_shooter(plant: SimFlora, def: FloraDef) -> void:
+	if plant.attack_cooldown > 0:
+		return
+	var target: SimEnemy = _find_target_for_flora(plant, def)
+	if target == null:
+		return
+	_spawn_direct_shot(plant, def, target, plant.lane)
+
+
+## Twinbell: preferred lane alternates between its own lane and the adjacent
+## lane with the nearest-to-threshold target (ties: lower lane index). When the
+## preferred side has no target it falls back to the other side.
+func _update_twin_shooter(plant: SimFlora, def: FloraDef) -> void:
+	if plant.attack_cooldown > 0:
+		return
+	var max_x: int = _flora_max_target_x(plant)
+	var target: SimEnemy = null
+	var lane_fired: int = plant.lane
+	if not plant.alt_adjacent:
+		target = _nearest_enemy_in_lane(plant.lane, plant.pos_x, max_x, def.hits_air)
+		lane_fired = plant.lane
+	if target == null:
+		for adj_lane: int in [plant.lane - 1, plant.lane + 1]:
+			if adj_lane < 0 or adj_lane >= _lanes:
+				continue
+			var candidate: SimEnemy = _nearest_enemy_in_lane(adj_lane, plant.pos_x, max_x, def.hits_air)
+			if candidate != null and (target == null or candidate.pos_x < target.pos_x):
+				target = candidate
+				lane_fired = adj_lane
+	if plant.alt_adjacent and target == null:
+		target = _nearest_enemy_in_lane(plant.lane, plant.pos_x, max_x, def.hits_air)
+		if target != null:
+			lane_fired = plant.lane
+	if target == null:
+		return
+	_spawn_direct_shot(plant, def, target, lane_fired)
+	plant.alt_adjacent = lane_fired == plant.lane
+
+
 func _update_lobber(plant: SimFlora, def: FloraDef) -> void:
 	if plant.attack_cooldown > 0:
 		return
-	var target: SimEnemy = _find_target_for_flora(plant)
+	var target: SimEnemy = _find_target_for_flora(plant, def)
 	if target == null:
 		return
+	var flight: int = maxi(def.flight_ticks, 1)
+	if _is_high_ground(plant):
+		flight = maxi((flight * SimConstants.HIGH_GROUND_SPEED_DEN) / SimConstants.HIGH_GROUND_SPEED_NUM, 1)
 	var shot := SimProjectile.new()
 	shot.id = _next_projectile_id
 	_next_projectile_id += 1
@@ -743,8 +1101,8 @@ func _update_lobber(plant: SimFlora, def: FloraDef) -> void:
 	shot.damage = def.damage
 	shot.source_flora_id = plant.id
 	shot.target_id = target.id
-	shot.total_flight_ticks = maxi(def.flight_ticks, 1)
-	shot.flight_ticks_left = shot.total_flight_ticks
+	shot.total_flight_ticks = flight
+	shot.flight_ticks_left = flight
 	shot.splash_radius = def.splash_radius
 	shot.ignores_armor = def.ignores_armor
 	shot.is_lobbed = true
@@ -764,6 +1122,123 @@ func _update_lobber(plant: SimFlora, def: FloraDef) -> void:
 	})
 
 
+## Applies (or refreshes) chill. The strongest active multiplier wins and no
+## stacking happens, so the remaining duration is simply raised to `ticks`.
+## Mini-bosses are immune. Returns true when the enemy accepted the chill.
+func _apply_chill(enemy: SimEnemy, ticks: int) -> bool:
+	if not enemy.alive or ticks <= 0:
+		return false
+	if enemy.behavior == &"charger":
+		return false
+	enemy.chill_ticks_left = maxi(enemy.chill_ticks_left, ticks)
+	return true
+
+
+## Frostfern: periodic chill pulse over the 3x3 area centred on its cell.
+## Always emits `flora_pulsed` (even with no targets) so the view can show the ring.
+func _update_pulser(plant: SimFlora, def: FloraDef) -> void:
+	if plant.attack_cooldown > 0:
+		return
+	plant.attack_cooldown = maxi(def.attack_interval_ticks, 1)
+	var chill: int = def.chill_ticks
+	if is_after_dusk():
+		chill = (chill * SimConstants.MOONLIT_CHILL_NUM) / SimConstants.MOONLIT_CHILL_DEN
+	var chilled_ids: Array[int] = []
+	for enemy in enemies:
+		if not enemy.alive or enemy.flying:
+			continue
+		if absi(enemy.lane - plant.lane) > 1:
+			continue
+		var column: int = SimConstants.x_to_grid_column(enemy.pos_x)
+		if column < plant.column - 1 or column > plant.column + 1:
+			continue
+		if _apply_chill(enemy, chill):
+			chilled_ids.append(enemy.id)
+	_emit(EVENT_FLORA_PULSED, {
+		"flora_id": plant.id,
+		"kind": plant.kind,
+		"behavior": &"pulser",
+		"lane": plant.lane,
+		"column": plant.column,
+		"x": plant.pos_x,
+		"radius_lanes": 1,
+		"radius_columns": 1,
+		"chill_ticks": chill,
+		"hit_enemy_ids": chilled_ids,
+	})
+
+
+## Caltrop Creeper: ground hazard in its own cell column. Stays armed until a
+## ground enemy stands inside the cell, then chills and damages every such
+## enemy and starts its cooldown. Never blocks and never targets flyers.
+func _update_hazard(plant: SimFlora, def: FloraDef) -> void:
+	if plant.attack_cooldown > 0:
+		return
+	var x_lo: int = plant.column * SimConstants.POS_UNITS_PER_COLUMN
+	var x_hi: int = (plant.column + 1) * SimConstants.POS_UNITS_PER_COLUMN
+	var targets: Array[SimEnemy] = []
+	var hit_ids: Array[int] = []
+	for enemy in enemies:
+		if not enemy.alive or enemy.flying or enemy.lane != plant.lane:
+			continue
+		if enemy.pos_x < x_lo or enemy.pos_x >= x_hi:
+			continue
+		targets.append(enemy)
+		hit_ids.append(enemy.id)
+	if targets.is_empty():
+		return
+	plant.attack_cooldown = maxi(def.attack_interval_ticks, 1)
+	var chilled_ids: Array[int] = []
+	for enemy in targets:
+		if _apply_chill(enemy, def.chill_ticks):
+			chilled_ids.append(enemy.id)
+	_emit(EVENT_FLORA_PULSED, {
+		"flora_id": plant.id,
+		"kind": plant.kind,
+		"behavior": &"hazard",
+		"lane": plant.lane,
+		"column": plant.column,
+		"x": plant.pos_x,
+		"radius_lanes": 0,
+		"radius_columns": 0,
+		"chill_ticks": def.chill_ticks,
+		"hit_enemy_ids": hit_ids,
+	})
+	var source: StringName = def.projectile_kind if def.projectile_kind != &"" else plant.kind
+	for enemy in targets:
+		_damage_enemy(enemy, def.damage, def.ignores_armor, source, plant.id)
+
+
+## Heartroot: charges, then fires a piercing beam that hits every living enemy
+## ahead in its own lane (ground and flying, armor ignored). While no enemy is
+## ahead it waits fully charged. Moonlit bonus: shorter charge from Dusk onward.
+func _update_beam(plant: SimFlora, def: FloraDef) -> void:
+	if plant.charge_timer > 0:
+		plant.charge_timer -= 1
+		if plant.charge_timer > 0:
+			return
+	var targets: Array[SimEnemy] = []
+	var hit_ids: Array[int] = []
+	for enemy in enemies:
+		if enemy.alive and enemy.lane == plant.lane and enemy.pos_x > plant.pos_x:
+			targets.append(enemy)
+			hit_ids.append(enemy.id)
+	if targets.is_empty():
+		return
+	plant.charge_timer = _beam_charge_duration(def)
+	_emit(EVENT_BEAM_FIRED, {
+		"flora_id": plant.id,
+		"kind": plant.kind,
+		"lane": plant.lane,
+		"column": plant.column,
+		"x": plant.pos_x,
+		"hit_enemy_ids": hit_ids,
+	})
+	var source: StringName = def.projectile_kind if def.projectile_kind != &"" else plant.kind
+	for enemy in targets:
+		_damage_enemy(enemy, def.beam_damage, def.ignores_armor, source, plant.id)
+
+
 func _update_projectiles() -> void:
 	var snapshot: Array[SimProjectile] = []
 	snapshot.assign(projectiles)
@@ -781,6 +1256,8 @@ func _update_direct_projectile(shot: SimProjectile) -> void:
 	var hit: SimEnemy = null
 	for enemy in enemies:
 		if not enemy.alive or enemy.lane != shot.lane:
+			continue
+		if enemy.flying and not shot.hits_air:
 			continue
 		if absi(shot.pos_x - enemy.pos_x) <= SimConstants.PROJECTILE_HIT_RADIUS:
 			hit = enemy
@@ -821,7 +1298,7 @@ func _resolve_lob_impact(shot: SimProjectile) -> void:
 	var targets: Array[SimEnemy] = []
 	var hit_ids: Array[int] = []
 	for enemy in enemies:
-		if not enemy.alive:
+		if not enemy.alive or enemy.flying:
 			continue
 		if absi(enemy.lane - shot.lane) > 1:
 			continue
@@ -846,10 +1323,17 @@ func _resolve_lob_impact(shot: SimProjectile) -> void:
 func _damage_enemy(enemy: SimEnemy, raw_damage: int, ignores_armor: bool, source_kind: StringName, source_flora_id: int) -> int:
 	if not enemy.alive:
 		return 0
+	# Mini-boss weak point: a staggered charger takes 3/2 damage with armor ignored.
+	var weak_point: bool = enemy.behavior == &"charger" and enemy.boss_state == SimEnemy.BOSS_STAGGERED
+	var effective_raw: int = raw_damage
+	var effective_ignores: bool = ignores_armor
+	if weak_point:
+		effective_raw = (raw_damage * SimConstants.WEAK_POINT_DAMAGE_NUM) / SimConstants.WEAK_POINT_DAMAGE_DEN
+		effective_ignores = true
 	var absorbed: int = 0
-	if not ignores_armor and enemy.armor > 0:
-		absorbed = mini(enemy.armor, maxi(raw_damage - 1, 0))
-	var amount: int = maxi(raw_damage - absorbed, 1)
+	if not effective_ignores and enemy.armor > 0:
+		absorbed = mini(enemy.armor, maxi(effective_raw - 1, 0))
+	var amount: int = maxi(effective_raw - absorbed, 1)
 	enemy.hp = maxi(enemy.hp - amount, 0)
 
 	_emit(EVENT_ENEMY_HIT, {
@@ -858,8 +1342,9 @@ func _damage_enemy(enemy: SimEnemy, raw_damage: int, ignores_armor: bool, source
 		"lane": enemy.lane,
 		"x": enemy.pos_x,
 		"amount": amount,
-		"raw_damage": raw_damage,
+		"raw_damage": effective_raw,
 		"armor_absorbed": absorbed,
+		"weak_point": weak_point,
 		"hp": enemy.hp,
 		"source": source_kind,
 		"source_flora_id": source_flora_id,
@@ -878,7 +1363,67 @@ func _damage_enemy(enemy: SimEnemy, raw_damage: int, ignores_armor: bool, source
 			"source": source_kind,
 			"source_flora_id": source_flora_id,
 		})
+		_maybe_split_bloater(enemy)
+		return amount
+
+	# Mini-boss phase 2 triggers at <= half HP (first time only).
+	if enemy.behavior == &"charger" and enemy.boss_phase < 2 and enemy.hp * 2 <= enemy.max_hp:
+		_enter_boss_phase_two(enemy)
 	return amount
+
+
+func _maybe_split_bloater(enemy: SimEnemy) -> void:
+	if enemy.behavior != &"bloater":
+		return
+	var def: EnemyDef = _enemy_defs.get(enemy.kind, null) as EnemyDef
+	if def == null or def.split_count <= 0:
+		return
+	# Chilled at the moment of death or felled quickly after spawning: no split.
+	if enemy.chill_ticks_left > 0:
+		return
+	if current_tick - enemy.spawn_tick < def.quick_kill_ticks:
+		return
+	var entries: Array[Dictionary] = []
+	for i in def.split_count:
+		var offset: int = -120 if i % 2 == 0 else 120
+		entries.append({
+			"kind": def.split_kind,
+			"lane": enemy.lane,
+			"pos_x": enemy.pos_x + offset,
+		})
+	_schedule_children(entries, enemy.wave_index, def.split_delay_ticks, enemy.id)
+	_emit(EVENT_ENEMY_SPLIT, {
+		"enemy_id": enemy.id,
+		"kind": enemy.kind,
+		"lane": enemy.lane,
+		"x": enemy.pos_x,
+		"resolve_tick": current_tick + maxi(def.split_delay_ticks, 0),
+		"children": entries.size(),
+	})
+
+
+## Queues child enemies (Bloater splits, mini-boss summons) to spawn at
+## `current_tick + delay_ticks`. Wave children immediately raise the wave's
+## total_spawns; the regular spawn step later raises spawned/alive, so the
+## wave cannot clear while children are pending.
+func _schedule_children(entries: Array[Dictionary], wave_index: int, delay_ticks: int, parent_id: int) -> void:
+	if entries.is_empty():
+		return
+	if wave_index > 0 and wave_index <= waves.size():
+		var wave: Dictionary = waves[wave_index - 1]
+		wave["total_spawns"] = int(wave["total_spawns"]) + entries.size()
+	var resolve_tick: int = current_tick + maxi(delay_ticks, 0)
+	for entry in entries:
+		_pending_children.append({
+			"resolve_tick": resolve_tick,
+			"order": _next_pending_order,
+			"kind": StringName(str(entry["kind"])),
+			"lane": int(entry["lane"]),
+			"pos_x": int(entry["pos_x"]),
+			"wave_index": wave_index,
+			"parent_id": parent_id,
+		})
+		_next_pending_order += 1
 
 
 func _update_enemies() -> void:
@@ -890,23 +1435,256 @@ func _update_enemies() -> void:
 		if enemy.attack_cooldown > 0:
 			enemy.attack_cooldown -= 1
 
-		var target: SimFlora = _engageable_flora(enemy)
-		if target == null:
-			enemy.pos_x -= enemy.speed
-			target = _engageable_flora(enemy)
+		# SHADE regeneration: ground Gloam inside a shade cell heal 1 HP every 20 ticks.
+		if enemy.hp < enemy.max_hp and not enemy.flying \
+				and current_tick % SimConstants.SHADE_REGEN_INTERVAL_TICKS == 0 \
+				and _terrain_at_x(enemy.lane, enemy.pos_x) == SimGrid.Terrain.SHADE:
+			enemy.hp = mini(enemy.hp + SimConstants.SHADE_REGEN_AMOUNT, enemy.max_hp)
 
-		if target != null and enemy.attack_cooldown <= 0:
-			_enemy_attack(enemy, target)
+		match enemy.behavior:
+			&"flyer":
+				enemy.pos_x -= _enemy_move_speed(enemy, enemy.speed)
+			&"charger":
+				_update_charger(enemy)
+			_:
+				_update_walker(enemy)
+
+		if enemy.chill_ticks_left > 0:
+			enemy.chill_ticks_left -= 1
 
 
-## The flora an enemy is currently in biting range of, or null.
+func _terrain_at_x(lane: int, pos_x: int) -> int:
+	var column: int = SimConstants.x_to_grid_column(pos_x)
+	if column < 0:
+		return SimGrid.Terrain.LOAM
+	return grid.get_terrain(lane, column)
+
+
+## Effective per-tick movement for an enemy. Applied in this order:
+## Deep Night +1 speed (non-boss), pond halving (ground only), chill 2/3 (min 1).
+func _enemy_move_speed(enemy: SimEnemy, base_speed: int) -> int:
+	var speed: int = base_speed
+	if get_dusk_phase() == SimConstants.DUSK_DEEP_NIGHT and enemy.behavior != &"charger":
+		speed += SimConstants.DEEP_NIGHT_SPEED_BONUS
+	if not enemy.flying and _terrain_at_x(enemy.lane, enemy.pos_x) == SimGrid.Terrain.POND:
+		speed = maxi(speed / SimConstants.POND_SPEED_DIVISOR, 1)
+	if enemy.chill_ticks_left > 0:
+		speed = maxi((speed * SimConstants.CHILL_SPEED_NUM) / SimConstants.CHILL_SPEED_DEN, 1)
+	return maxi(speed, 1)
+
+
+func _flora_def_of(plant: SimFlora) -> FloraDef:
+	return _flora_defs.get(plant.kind, null) as FloraDef
+
+
+func _flora_is_blocker(plant: SimFlora) -> bool:
+	var def: FloraDef = _flora_def_of(plant)
+	return def != null and def.behavior == &"blocker"
+
+
+## Ground walkers: flyer exclusion is handled by the caller. Burrowers tunnel
+## under the first blocker they contact (unless STONE sits directly beyond it).
+func _update_walker(enemy: SimEnemy) -> void:
+	var target: SimFlora = _engageable_flora(enemy)
+	if target != null and _try_burrow(enemy, target):
+		return
+	if target == null:
+		enemy.pos_x -= _enemy_move_speed(enemy, enemy.speed)
+		target = _engageable_flora(enemy)
+		if target != null and _try_burrow(enemy, target):
+			return
+	if target != null and enemy.attack_cooldown <= 0:
+		_enemy_attack(enemy, target)
+
+
+## Burrower tunnel: passes under the blocker's whole column in one action
+## (pos_x -= 1000, no bite, no normal move). Blocked when the cell directly to
+## the left of the blocker is STONE.
+func _try_burrow(enemy: SimEnemy, plant: SimFlora) -> bool:
+	if enemy.behavior != &"burrower" or enemy.burrow_used:
+		return false
+	if not _flora_is_blocker(plant):
+		return false
+	var dest_column: int = plant.column - 1
+	if dest_column >= 0 and grid.get_terrain(enemy.lane, dest_column) == SimGrid.Terrain.STONE:
+		return false
+	enemy.burrow_used = true
+	enemy.pos_x -= SimConstants.POS_UNITS_PER_COLUMN
+	_emit(EVENT_ENEMY_BURROWED, {
+		"enemy_id": enemy.id,
+		"kind": enemy.kind,
+		"lane": enemy.lane,
+		"x": enemy.pos_x,
+		"flora_id": plant.id,
+		"column": plant.column,
+	})
+	return true
+
+
+## The Rootbound Stag state machine (see RULES_SPEC v3 for the exact order).
+func _update_charger(enemy: SimEnemy) -> void:
+	var def: EnemyDef = _enemy_defs.get(enemy.kind, null) as EnemyDef
+	if def == null or def.behavior != &"charger":
+		_update_walker(enemy)
+		return
+	var phase_two: bool = enemy.boss_phase >= 2
+
+	match enemy.boss_state:
+		SimEnemy.BOSS_WALK:
+			if enemy.boss_timer > 0:
+				enemy.boss_timer -= 1
+			var target: SimFlora = _engageable_flora(enemy)
+			if target == null:
+				enemy.pos_x -= _enemy_move_speed(enemy, enemy.speed)
+				target = _engageable_flora(enemy)
+			if target != null and enemy.attack_cooldown <= 0:
+				_enemy_attack(enemy, target)
+			if enemy.boss_timer <= 0:
+				enemy.boss_state = SimEnemy.BOSS_TELEGRAPH
+				enemy.boss_timer = maxi(def.telegraph_ticks_p2 if phase_two else def.telegraph_ticks, 1)
+				_emit(EVENT_BOSS_TELEGRAPH, {
+					"enemy_id": enemy.id,
+					"kind": enemy.kind,
+					"lane": enemy.lane,
+					"x": enemy.pos_x,
+					"duration_ticks": enemy.boss_timer,
+					"phase": enemy.boss_phase,
+				})
+		SimEnemy.BOSS_TELEGRAPH:
+			enemy.boss_timer -= 1
+			if enemy.boss_timer <= 0:
+				enemy.boss_state = SimEnemy.BOSS_CHARGE
+				_emit(EVENT_BOSS_CHARGE_STARTED, {
+					"enemy_id": enemy.id,
+					"kind": enemy.kind,
+					"lane": enemy.lane,
+					"x": enemy.pos_x,
+					"speed": def.charge_speed_p2 if phase_two else def.charge_speed,
+					"phase": enemy.boss_phase,
+				})
+		SimEnemy.BOSS_CHARGE:
+			var charge_speed: int = def.charge_speed_p2 if phase_two else def.charge_speed
+			enemy.pos_x -= _enemy_move_speed(enemy, maxi(charge_speed, 1))
+			var column: int = SimConstants.x_to_grid_column(enemy.pos_x)
+			var victim: SimFlora = null
+			if column >= 0 and enemy.pos_x <= SimConstants.flora_contact_x(column):
+				victim = get_flora_at(enemy.lane, column)
+			if victim != null:
+				_boss_impact(enemy, victim, def)
+		SimEnemy.BOSS_STAGGERED:
+			enemy.boss_timer -= 1
+			if enemy.boss_timer <= 0:
+				enemy.boss_state = SimEnemy.BOSS_WALK
+				enemy.boss_timer = maxi(def.charge_cooldown_ticks_p2 if phase_two else def.charge_cooldown_ticks, 0)
+
+	# Phase 2 summon timer runs in every state (walk, telegraph, charge, stagger).
+	if phase_two and def.summon_count > 0 and def.summon_interval_ticks > 0:
+		enemy.boss_summon_timer -= 1
+		if enemy.boss_summon_timer <= 0:
+			enemy.boss_summon_timer = def.summon_interval_ticks
+			_boss_summon(enemy, def)
+
+
+func _boss_impact(enemy: SimEnemy, plant: SimFlora, def: EnemyDef) -> void:
+	enemy.boss_state = SimEnemy.BOSS_STAGGERED
+	enemy.boss_timer = maxi(def.stagger_ticks, 1)
+	plant.hp = maxi(plant.hp - def.charge_damage, 0)
+	_emit(EVENT_FLORA_HIT, {
+		"flora_id": plant.id,
+		"kind": plant.kind,
+		"lane": plant.lane,
+		"column": plant.column,
+		"x": plant.pos_x,
+		"damage": def.charge_damage,
+		"hp": plant.hp,
+		"enemy_id": enemy.id,
+	})
+	var destroyed: bool = plant.hp <= 0
+	if destroyed:
+		plant.alive = false
+		flora_lost_count += 1
+		_emit(EVENT_FLORA_DIED, {
+			"flora_id": plant.id,
+			"kind": plant.kind,
+			"lane": plant.lane,
+			"column": plant.column,
+			"x": plant.pos_x,
+			"reason": "stampede",
+			"enemy_id": enemy.id,
+		})
+	_emit(EVENT_BOSS_IMPACT, {
+		"enemy_id": enemy.id,
+		"kind": enemy.kind,
+		"lane": enemy.lane,
+		"x": enemy.pos_x,
+		"flora_id": plant.id,
+		"column": plant.column,
+		"destroyed": destroyed,
+		"stagger_ticks": enemy.boss_timer,
+		"phase": enemy.boss_phase,
+	})
+	_emit(EVENT_BOSS_STAGGERED, {
+		"enemy_id": enemy.id,
+		"kind": enemy.kind,
+		"lane": enemy.lane,
+		"x": enemy.pos_x,
+		"duration_ticks": enemy.boss_timer,
+	})
+
+
+func _enter_boss_phase_two(enemy: SimEnemy) -> void:
+	enemy.boss_phase = 2
+	var def: EnemyDef = _enemy_defs.get(enemy.kind, null) as EnemyDef
+	_emit(EVENT_BOSS_PHASE_CHANGED, {
+		"enemy_id": enemy.id,
+		"kind": enemy.kind,
+		"lane": enemy.lane,
+		"x": enemy.pos_x,
+		"phase": 2,
+		"hp": enemy.hp,
+		"max_hp": enemy.max_hp,
+	})
+	if def != null and def.summon_count > 0:
+		_boss_summon(enemy, def)
+		enemy.boss_summon_timer = maxi(def.summon_interval_ticks, 1)
+
+
+## Summons `def.summon_count` of `def.summon_kind` from the mist road (SPAWN_X),
+## one per adjacent lane alternating (edge lanes send both to their single
+## adjacent lane). They spawn at the next tick's spawn step (pending queue).
+func _boss_summon(enemy: SimEnemy, def: EnemyDef) -> void:
+	var lanes: Array[int] = []
+	if enemy.lane - 1 >= 0:
+		lanes.append(enemy.lane - 1)
+	if enemy.lane + 1 < _lanes:
+		lanes.append(enemy.lane + 1)
+	if lanes.is_empty():
+		lanes.append(enemy.lane)
+	var entries: Array[Dictionary] = []
+	for i in def.summon_count:
+		entries.append({
+			"kind": def.summon_kind,
+			"lane": lanes[i % lanes.size()],
+			"pos_x": SimConstants.SPAWN_X,
+		})
+	_schedule_children(entries, enemy.wave_index, 0, enemy.id)
+
+
+## The flora an enemy is currently in biting range of, or null. Ground hazards
+## (Caltrop Creeper) never block and are never targeted.
 func _engageable_flora(enemy: SimEnemy) -> SimFlora:
 	var column: int = SimConstants.x_to_grid_column(enemy.pos_x)
 	if column < 0:
 		return null
 	if enemy.pos_x > SimConstants.flora_contact_x(column):
 		return null
-	return get_flora_at(enemy.lane, column)
+	var plant: SimFlora = get_flora_at(enemy.lane, column)
+	if plant == null:
+		return null
+	var def: FloraDef = _flora_def_of(plant)
+	if def != null and def.behavior == &"hazard":
+		return null
+	return plant
 
 
 func _enemy_attack(enemy: SimEnemy, plant: SimFlora) -> void:

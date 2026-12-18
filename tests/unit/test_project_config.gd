@@ -10,7 +10,7 @@ const REQUIRED_ACTIONS: Array[String] = [
 
 func test_project_identity_and_paths() -> void:
 	assert_eq(ProjectSettings.get_setting("application/config/name"), "Gloamgarden")
-	assert_eq(str(ProjectSettings.get_setting("application/config/version")), "0.2.0-m1")
+	assert_eq(str(ProjectSettings.get_setting("application/config/version")), "0.3.0-m2")
 	assert_eq(str(ProjectSettings.get_setting("application/run/main_scene")), "res://src/ui/main_menu.tscn")
 	assert_true(ResourceLoader.exists("res://src/ui/main_menu.tscn"), "main menu scene exists")
 	assert_true(ResourceLoader.exists("res://src/battle/battle.tscn"), "greybox battle scene exists")

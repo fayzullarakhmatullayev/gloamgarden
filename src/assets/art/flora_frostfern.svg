@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C6F4FF" stop-opacity="0.72"/>
+      <stop offset="60%" stop-color="#7FD8F5" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#7FD8F5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="body" cx="38%" cy="30%" r="78%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="40%" stop-color="#B8ECFF"/>
+      <stop offset="78%" stop-color="#5CC2F0"/>
+      <stop offset="100%" stop-color="#3A8FDF"/>
+    </radialGradient>
+    <linearGradient id="frond" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F0FCFF"/>
+      <stop offset="50%" stop-color="#9FE2FF"/>
+      <stop offset="100%" stop-color="#4EA8EC"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7FE3D6"/>
+      <stop offset="100%" stop-color="#2E9AB0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="122" fill="url(#glow)"/>
+  <!-- fern fronds (back) -->
+  <g fill="url(#frond)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round">
+    <path d="M128 96 C104 62 112 28 146 16 C152 46 148 76 128 100 Z"/>
+    <path d="M128 96 C166 70 202 74 218 102 C190 118 156 118 130 104 Z"/>
+    <path d="M128 96 C90 70 54 74 38 102 C66 118 100 118 126 104 Z"/>
+    <path d="M128 104 C172 102 202 126 204 158 C172 162 142 146 128 122 Z"/>
+    <path d="M128 104 C84 102 54 126 52 158 C84 162 114 146 128 122 Z"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.7">
+    <path d="M132 86 C130 64 134 44 142 30"/>
+    <path d="M140 100 C164 90 186 92 204 102"/>
+    <path d="M116 100 C92 90 70 92 52 102"/>
+    <path d="M134 114 C158 118 178 132 192 150"/>
+    <path d="M122 114 C98 118 78 132 64 150"/>
+  </g>
+  <!-- base leaves -->
+  <path d="M128 222 C98 220 66 206 52 180 C84 178 112 190 128 208 Z" fill="url(#leaf)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M128 222 C158 220 190 206 204 180 C172 178 144 190 128 208 Z" fill="url(#leaf)" stroke="#2E1A3E" stroke-width="7" stroke-linejoin="round"/>
+  <!-- body -->
+  <path d="M128 68 C164 68 182 102 182 140 C182 180 158 204 128 204 C98 204 74 180 74 140 C74 102 92 68 128 68 Z" fill="url(#body)" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <ellipse cx="104" cy="100" rx="14" ry="19" fill="#FFFFFF" opacity="0.65" transform="rotate(-20 104 100)"/>
+  <circle cx="100" cy="88" r="5.5" fill="#FFFFFF" opacity="0.95"/>
+  <!-- snowflake on forehead -->
+  <g stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.95">
+    <path d="M128 76 L128 96 M119 82 L137 90 M137 82 L119 90"/>
+  </g>
+  <!-- face: serene, cute -->
+  <ellipse cx="106" cy="140" rx="14" ry="17" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <ellipse cx="150" cy="140" rx="14" ry="17" fill="#FFFFFF" stroke="#2E1A3E" stroke-width="5"/>
+  <circle cx="110" cy="143" r="8.5" fill="#2C6AB0"/>
+  <circle cx="146" cy="143" r="8.5" fill="#2C6AB0"/>
+  <circle cx="110" cy="143" r="4.6" fill="#12284A"/>
+  <circle cx="146" cy="143" r="4.6" fill="#12284A"/>
+  <circle cx="107" cy="138" r="3.4" fill="#FFFFFF"/>
+  <circle cx="143" cy="138" r="3.4" fill="#FFFFFF"/>
+  <circle cx="113" cy="147" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="149" cy="147" r="1.6" fill="#FFFFFF" opacity="0.8"/>
+  <path d="M115 164 C122 170 134 170 141 164" fill="none" stroke="#2E1A3E" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="86" cy="162" rx="9" ry="6" fill="#FF9AB8" opacity="0.55"/>
+  <ellipse cx="170" cy="162" rx="9" ry="6" fill="#FF9AB8" opacity="0.55"/>
+  <!-- icicle sparkles -->
+  <g fill="#FFFFFF">
+    <path d="M44 44 L48 32 L52 44 L48 56 Z" opacity="0.9"/>
+    <path d="M214 140 L218 128 L222 140 L218 152 Z" opacity="0.9"/>
+    <path d="M36 132 L40 122 L44 132 L40 142 Z" opacity="0.8"/>
+    <circle cx="206" cy="40" r="4" opacity="0.9"/>
+    <circle cx="60" cy="24" r="3" opacity="0.8"/>
+  </g>
+</svg>

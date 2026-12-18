@@ -2,7 +2,7 @@
 
 > **Working title:** Gloamgarden — *"Where the light takes root."*
 > **Version:** 0.1 (initial plan) · **Date:** 2026-12-18
-> **Status:** M0 foundation implemented on 2026-12-18 — technical exit checks pass (57 tests green, deterministic sim demo, GPU baseline measured). Awaiting your sign-off on `docs/RULES_SPEC.md` and the style-frame brief in `docs/ART_BIBLE.md` before M1 begins. Nothing else is locked until the vertical-slice gate (M2).
+> **Status:** M2 "Vertical slice" implemented on 2026-12-18 (v0.3.0-m2) — rules spec v3 (`SIM_VERSION = 3`): 8 flora, 7 Gloam creatures including the Rootbound Stag mini-boss, terrain effects, the Dusk cycle, chill, Heartwood abilities (Dawnlance, Raincall), three Hearthgarden levels, hand-authored SVG character sprites, a procedural audio director, a responsive HUD/level select/progress store; 162 tests green, all three slice levels won by the deterministic SliceBot. **The M2 gate (§6.1) is not yet passed:** it needs human playtests, a real-hardware fps measurement of the battle scene, settings/rebind/gamepad, an exported build, and — for the visual promise — a decision on commissioning final art/audio (§9 item 1).
 > **Working title check:** No "Gloamgarden" found on the Steam store on 2026-12-18. This is not a trademark clearance — do a proper search before the store page goes live.
 
 ---
@@ -331,6 +331,12 @@ Multiplayer/co-op/PvP · mobile · console ports · mod SDK · 3D · voice actin
 
 - **2026-12-18 — M0 technical deliverables done.** The Godot 4.8 project boots with zero errors; input map (16 actions) and Settings autoload in place; deterministic integer sim core with PCG32, commands/replay log, event queue and state hash; **57 tests / 11,032 assertions pass**; headless 75 s demo is deterministic (`0fc56509ff97e3f7`); sim tick p99 **26 µs** against a 1,000 µs budget; synthetic render baseline on the Intel UHD 770 at 1920×1080 measures **62.7 fps avg / 59.5 fps 1% low** (PASS, only ~4.5% headroom — overdraw/glow stays on the watchlist). Docs written: `RULES_SPEC.md`, `ART_BIBLE.md` draft + style-frame brief, `DECISIONS.md`, `CREDITS.md`, `CHANGELOG.md`; CI workflow added (not yet run on GitHub).
   **Gate still open:** your sign-off on the rules spec and the style-frame brief; art/audio sourcing decision (§9). M1 "First Bloom" starts once you confirm.
+- **2026-12-18 — M1 "First Bloom" greybox done (technical).** `RULES_SPEC.md` v2 written against the implemented rules (tick order, placement/rejections, 4 flora behaviours, armor/splash damage, waves/victory, events, hash coverage). Sim: Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom; Gloamling, Skitter, Barkback; projectiles (direct + lobbed), card recharge, Lumen production, 4-wave greybox level. Battle scene `src/battle/battle.tscn` (code-built view/HUD, placeholder art, ghost preview, Lumen motes, speed/pause, retry, result overlay, F3 perf overlay) launched from the title screen. **108 tests / 12,433 assertions pass**; sim tick p99 **120 µs** (budget 1,000); greybox bot wins at tick 8075 (134.6 s) with 0 Wardstones spent and hash `f1cde90d4a036cc7`; scripted frames rendered and visually checked via Movie Maker (title, battle, pause, victory).
+  **Remaining for the M1 fun gate:** 5 internal testers play the greybox level unaided (steps 4–5 below). Art/audio remain placeholder by design.
+- **2026-12-18 — M2 "Vertical slice" playable build done (technical).** `RULES_SPEC.md` v3 written against the implemented rules. Sim (`SIM_VERSION = 3`): terrain effects (loam/stone/pond/shade/high ground), Dusk cycle (Golden Hour → Dusk → Deep Night) with moonlit bonuses, chill status, shared base target range, Twinbell/Frostfern/Caltrop Creeper/Heartroot behaviours, Gloam Moth/Burrower/Bloater behaviours, pending children for splits and summons, Rootbound Stag state machine (telegraph → charge → stagger/weak point, phase 2 at half HP with Skitter summons), Dawnlance/Raincall abilities. Content: `M2Catalog` (8 flora, 7 enemies, 2 abilities, 3 Hearthgarden levels with terrain rows, Dusk timings, fixed seeds). Presentation: 15 hand-authored SVG character sprites via `ArtLibrary` (PlaceholderArt fallback), texture-drawn battle view with M2 VFX (pulser rings, hazard thorns, beam charge/fire, burrow/split tells, Stag telegraph band, weak-point glow, Dusk overlays), procedural `Sfx` director + null-safe `Audio` bridge, rewritten responsive HUD (auto-fitting hint, ability buttons with cooldown rings, wave pips, Dusk chip, boss bar, result screen with best time/Next Garden), new level-select scene, main menu cast row, `ProgressStore` (local ConfigFile), `BattleLaunch` hand-off. Fixed the bottom-left card bar overflow the user reported (M1 cards/hint were clipped at 5–8 cards). **162 tests pass** (14,635 assertions). After first-playtest feedback: (a) wave pacing rebalanced in `M2Catalog` — first wave at 40 s with 3–4 ground Gloamlings, 45–55 s gaps through the opening, flyers/burrowers introduced later, Dusk/Deep Night moved accordingly, 65 / 72 / 88 spawns; (b) floating numbers redrawn in a top-most pass on dark ink pills at 1.22× size with stagger, so damage/points stay legible over bright flower sprites and the Dusk tint; (c) `battle_capture.gd` `target` default moved to 1-2. `tools/slice_demo.gd` now wins 1-1 at tick 21128 (`a0e8374de2de67d7`, 5:52), 1-2 at 22335 (`a0fa2ca9ee9f7153`, 6:12), 1-3 at 25647 (`d89314be95bded82`, 7:07). Visual smoke captures inspected for menu, level select, 1-2/1-3 play layouts, pause, ability targeting/firing (including the new `-150` pill), Dusk, Deep Night, `-20` hit pills, boss telegraph/charge, stagger weak point, and the victory result overlay.
+  **Remaining for the M2 gate (not yet passed):** human/internal playtests of the six gardens; fps measurement of the real battle scene on the UHD 770 (only the synthetic M0 benchmark exists); settings screen, display settings application and full gamepad mapping/rebinding; an exported "never had Godot installed" build; the style-frame blind comparison; and the art/audio sourcing decision (the slice uses in-house SVG art and procedural audio — see ADR-0014/0015).
+- **2026-12-18 — Playtest feedback round 2: intuition, cartoon art, lighter colours, six gardens.** (a) **Flyer clarity:** a golden wing mark now appears on the cards of the only two flora that can hit flying Gloam (Twinbell, Heartroot; `FloraDef.hits_flyers()`), on every Gloam Moth in the battle view, and as a pulsing gold frame on air-capable cards while a flyer is alive; the first time a flyer appears, a one-shot "Winged Gloam!" hint names Twinbell and Heartroot (Dawnlance also hits flyers). New `flyer` capture mode in `tools/battle_capture.gd` verifies the cue. (b) **Cartoon art pass:** all 15 SVGs redrawn (bright storybook characters, thick plum outlines `#2E1A3E`, big glossy eyes, rosy cheeks, saturated gradients); menu cast row and cards reviewed via captures. (c) **Lighter palette + time of day:** `BattleView.THEMES` with six themes — `meadow_morning` (Morning), `terrace_noon` (High Noon), `grove_golden` (Golden Hour), `pond_afternoon` (Afternoon), `orchard_evening` (Evening), `heartwood_night` (Midnight); lightened Dusk/Deep Night overlays (13% / 30%); slate-teal HUD panels and lighter unaffordable-card dim. (d) **Six gardens:** added 1-4 Lilypond Crossing (seed 1404), 1-5 Ember Orchard (1505), 1-6 Heartwood Midnight (1606) to `M2Catalog`, each 8 waves with terrain rows, both abilities, `theme` + `time_label`, an accent colour (`M2Catalog.LEVEL_ACCENTS`) and a terrain-aware bot plan in `slice_bot.gd`. `slice_demo.gd` now wins 1-4 at tick 25020 (`f99cec4e80e39cae`, 6:57), 1-5 at 25101 (`e0492a1620697f5e`, 6:58), 1-6 at 26159 (`b8a1b9befaa48a02`, 7:16); 1-1..1-3 baselines unchanged. Level select is now a 3×2 grid of compact cards with time-of-day chips; main-menu copy updated to six gardens. **162 tests / 15,937 assertions pass** (new: flyer-capability rules, themes/time labels/accents, 1-4..1-6 winnability baselines, next-garden chain).
+  **Still open after round 2:** recorded/commissioned character art and adaptive music (the slice remains in-house hand-authored SVG + procedural synthesis), fonts, and the same M2 gate items above.
 
 ### 6.1 Vertical-slice gate (M2 exit criteria)
 
@@ -343,6 +349,14 @@ The slice is our proof that the game can beat the original where it matters. All
 - **Ships:** a signed-off Steam-style build (windowed/fullscreen, gamepad, rebind, pause, save/resume, settings) runs on a machine that has never had Godot installed.
 
 If the vision is not clearly there at M2, we fix the slice before building more content — or reshape the concept. We do not scale up a "maybe."
+
+**Status (2026-12-18): gate open.** Technical groundwork for the "Feels" and "Runs" rows is in place
+(deterministic replay tests green, slice levels 4–6 minutes by the bot, most §3.3 juice items
+present, `slice_demo` + capture frames verified). Not yet demonstrated: the "Looks" blind comparison,
+all "Plays" playtest numbers, real-hardware 60 fps in the battle scene, zero-warning logs, and the
+"Ships" exported build with settings/rebind/gamepad. The current visuals are in-house vector art
+plus procedural VFX/audio; whether that is "clearly there" against the genre benchmark has to be
+judged by humans with the build in hand.
 
 ---
 
@@ -416,7 +430,7 @@ If the vision is not clearly there at M2, we fix the slice before building more 
 
 ### Open — your call (sensible defaults in bold)
 
-1. **Art & audio sourcing:** commission bespoke (A), premium packs + editing (B), or in-house placeholder-first (C)? **Default: C for M0–M1, then A for M2 if budget allows.**
+1. **Art & audio sourcing:** commission bespoke (A), premium packs + editing (B), or in-house placeholder-first (C)? **Default: C for M0–M1, then A for M2 if budget allows.** *Update 2026-12-18: M2 shipped with in-house hand-authored SVG sprites and procedural audio (option C) so the slice is playable and license-clean; replacing them with commissioned art/audio at the same paths/names remains the recommended next investment (ADR-0014, ADR-0015).*
 2. **Time commitment / target launch window:** is ~25–30 h/week and an ~8-month 1.0 realistic, or should we plan a shorter/longer runway? **Default: plan for 8 months, re-baseline at M2.**
 3. **Budget for art/audio/Steam fees:** rough range helps choose A/B/C. **Default: assume placeholder-first until you set a budget.**
 4. **Pricing:** **$16.99** proposed (range $14.99–$19.99).
@@ -435,17 +449,25 @@ If the vision is not clearly there at M2, we fix the slice before building more 
 
 **M0 gate still open:** sign-off on `RULES_SPEC.md` and the style-frame brief; art/audio sourcing decision.
 
-### M1 — "First Bloom" (next; weeks 3–5)
+### M1 — "First Bloom" (technical work done 2026-12-18; fun gate pending)
 
-1. Finalize M1 rules in `RULES_SPEC.md` §7 (placement, targeting, damage, status effects, waves, win) and add their tests first.
-2. Implement flora and enemies as data + behavior hooks: 4 flora (Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom or Frostfern) and 3 enemies (Gloamling, Skitter, Barkback), projectiles, card recharge, Lumen production.
-3. Build the greybox battle scene: grid rendering, lane view, placeholder flora/enemy visuals, wave runner, HUD wireframe, mouse planting + hotkeys, speed toggle, pause, instant retry.
-4. First internal playtest: is the 5-minute greybox level fun without final art? Tune costs, timings, and wave pacing.
-5. M1 gate: 5 internal testers finish a level unaided and ask for another; then begin M2 target-quality art/audio production for the vertical slice.
+1. ~~Finalize M1 rules in `RULES_SPEC.md` and add their tests first.~~ Done — `RULES_SPEC.md` v2 matches the implemented `SIM_VERSION = 2`; 7 new sim suites cover cards, production, thistle combat, cinderbloom splash, waves/win, content, and M1 determinism/replay.
+2. ~~Implement flora and enemies as data + behavior hooks: 4 flora (Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom) and 3 enemies (Gloamling, Skitter, Barkback), projectiles, card recharge, Lumen production.~~ Done — `src/content/m1_catalog.gd` + behaviours in `src/core/sim/battle_sim.gd`; status effects (chill/slow) deferred until a flora needs them.
+3. ~~Build the greybox battle scene: grid rendering, lane view, placeholder flora/enemy visuals, wave runner, HUD wireframe, mouse planting + hotkeys, speed toggle, pause, instant retry.~~ Done — `src/battle/battle.tscn` (+ `battle.gd`, `battle_view.gd`, `battle_hud.gd`, `card_button.gd`, `placeholder_art.gd`, `battle_layout.gd`), launched from the title screen's "Enter the Garden"; `tools/greybox_demo.gd` + `tools/battle_capture.gd` for bot proof and visual smoke captures.
+4. **Next — first internal playtest:** is the ~2–3-minute greybox level (bot clears it in 134.6 s) fun without final art? Tune costs, timings, and wave pacing from human feedback; watch the F3 perf overlay on the UHD 770 during real play.
+5. **M1 gate:** 5 internal testers finish the level unaided and ask for another; then begin M2 target-quality art/audio production for the vertical slice (art/audio sourcing decision §9 still open).
 
 ### M2 — Vertical slice (weeks 6–11)
 
 Produce the approved style frame, build biome 1 levels, full juice/VFX/audio pass, menus/settings/rebind/gamepad, Steam stub, and run the ~20-person external playtest against the §6.1 gate.
+
+**Done 2026-12-18 (technical build, v0.3.0-m2):**
+
+1. ~~Rules v3 + tests: terrain, Dusk, chill, new behaviours, boss, abilities, pending children.~~ Done — `RULES_SPEC.md` v3, `SIM_VERSION = 3`, suites `test_m2_content`, `test_m2_terrain`, `test_m2_flora`, `test_m2_enemies`, `test_m2_dusk_abilities`, `test_m2_integration`.
+2. ~~Biome 1 content: 8 flora, 6 enemies + Rootbound Stag, 2 abilities, 3 levels with terrain and Dusk timings.~~ Done — `src/content/m2_catalog.gd`, `src/dev/slice_bot.gd`, `tools/slice_demo.gd`.
+3. ~~Illustrated art pass + VFX + audio.~~ Done in-house — 15 SVG sprites in `src/assets/art/` + `art_library.gd`, M2 effects in `battle_view.gd`, `src/audio/sfx_director.gd` + `audio.gd`.
+4. ~~Menus, level select, responsive HUD, progress save, pause/result flow.~~ Done — `src/ui/main_menu.*`, `src/ui/level_select.*`, `src/battle/battle_hud.gd`, `src/battle/card_button.gd`, `src/meta/progress_store.gd`, `src/battle/battle_launch.gd`.
+5. **Not done yet:** settings screen / display settings application; rebinding UI; full gamepad mapping and glyphs; Steam stub (`SteamService`); exported build; real-hardware fps capture of the battle scene; style-frame blind test; ~20-person external playtest; commissioned final art/audio; "zero warnings" log pass (the headless battle boot still prints one engine ObjectDB-leak notice on exit).
 
 ---
 

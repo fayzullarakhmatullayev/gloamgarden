@@ -19,6 +19,35 @@ const TERRAIN_NAMES: Dictionary = {
 	Terrain.HIGH_GROUND: "high_ground",
 }
 
+## Single-character terrain codes used by level configs ("terrain_rows").
+## '.' and 'L' are loam, 'S' stone, 'P' pond, 'D' shade (dark), 'H' high ground.
+const TERRAIN_CHARS: Dictionary = {
+	".": Terrain.LOAM,
+	"L": Terrain.LOAM,
+	"S": Terrain.STONE,
+	"P": Terrain.POND,
+	"D": Terrain.SHADE,
+	"H": Terrain.HIGH_GROUND,
+}
+
+
+## Terrain id for a single-character code, or -1 when the code is unknown.
+static func terrain_from_char(code: String) -> int:
+	return int(TERRAIN_CHARS.get(code.to_upper(), -1))
+
+
+## Builds a grid from an array of row strings (lane 0 first). Rows shorter
+## than the grid width or unknown characters leave those cells as loam.
+static func from_rows(rows: Array, lanes: int = SimConstants.GRID_LANES, columns: int = SimConstants.GRID_COLUMNS) -> SimGrid:
+	var built: SimGrid = SimGrid.new(lanes, columns)
+	for lane in mini(rows.size(), built.lanes()):
+		var row: String = str(rows[lane])
+		for column in mini(row.length(), built.columns()):
+			var terrain: int = terrain_from_char(row[column])
+			if terrain >= 0:
+				built.set_terrain(lane, column, terrain)
+	return built
+
 var _lanes: int
 var _columns: int
 var _tiles: PackedByteArray
