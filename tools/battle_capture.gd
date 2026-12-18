@@ -9,6 +9,10 @@ extends SceneTree
 ## Modes:
 ##   menu            - title screen (cast line of illustrated sprites).
 ##   levels          - garden select cards.
+##   briefing        - pre-battle briefing with six empty loadout slots and
+##                     the possible-Gloam preview (default 1-3).
+##   briefing_partial- briefing after picking four flora (slots partly filled).
+##   briefing_filled - briefing after pressing "Recommended" (ready to start).
 ##   play            - live SliceBot playthrough of a level (default 1-2).
 ##   pause           - scripted opening on 1-1, then the pause overlay.
 ##   target          - fast-forwards to the first Dawnlance window, shows lane
@@ -19,6 +23,8 @@ extends SceneTree
 ##   stagger         - fast-forwards 1-3 to the Stag's staggered weak point.
 ##   flyer           - fast-forwards 1-2 to the first Gloam Moth on screen
 ##                     (wing-mark alert, gold badge on cards, hover ring).
+##   cairn           - fast-forwards 1-5 to the first Cairnback (Fortified)
+##                     walking onto the lawn, to see the stone wall of armor.
 ##   motes           - scripted opening on 1-1: plants one Lanternbud and lets the
 ##                     clock run with nothing collected, so Lumen stars are seen:
 ##                     sky stars falling from the top of the playfield, the
@@ -27,7 +33,15 @@ extends SceneTree
 ##   result          - fast-forwards a SliceBot win and shows the result overlay.
 ## Presentation-only; the simulation still runs deterministically on its own.
 
+const BRIEFING_SCENE: String = "res://src/ui/briefing.tscn"
+const BRIEFING_PARTIAL_PICKS: Array[StringName] = [
+	&"lanternbud", &"thistle_slinger", &"bramble_bulwark", &"heartroot",
+]
+
 const DEFAULT_LEVELS: Dictionary = {
+	"briefing": &"hearthgarden_1_3",
+	"briefing_partial": &"hearthgarden_1_3",
+	"briefing_filled": &"hearthgarden_1_3",
 	"play": &"hearthgarden_1_2",
 	"pause": &"hearthgarden_1_1",
 	"target": &"hearthgarden_1_2",
@@ -36,6 +50,7 @@ const DEFAULT_LEVELS: Dictionary = {
 	"boss": &"hearthgarden_1_3",
 	"stagger": &"hearthgarden_1_3",
 	"flyer": &"hearthgarden_1_2",
+	"cairn": &"hearthgarden_1_5",
 	"motes": &"hearthgarden_1_1",
 	"result": &"hearthgarden_1_1",
 }
@@ -50,6 +65,7 @@ var level_id: StringName = &"hearthgarden_1_2"
 var _prepared: bool = false
 var _target_lane: int = -1
 var _ui_mode: bool = false
+var _ui_node: Node = null
 
 
 func _init() -> void:
@@ -73,6 +89,11 @@ func _init() -> void:
 	elif mode == "levels":
 		_ui_mode = true
 		root.add_child((load("res://src/ui/level_select.tscn") as PackedScene).instantiate())
+	elif mode == "briefing" or mode == "briefing_partial" or mode == "briefing_filled":
+		_ui_mode = true
+		BattleLaunch.launch(level_id)
+		_ui_node = (load(BRIEFING_SCENE) as PackedScene).instantiate()
+		root.add_child(_ui_node)
 	else:
 		BattleLaunch.launch(level_id)
 		var scene: PackedScene = load("res://src/battle/battle.tscn")
@@ -84,6 +105,12 @@ func _init() -> void:
 func _on_frame() -> void:
 	frame += 1
 	if _ui_mode:
+		if frame == 3 and _ui_node != null:
+			if mode == "briefing_partial":
+				for kind in BRIEFING_PARTIAL_PICKS:
+					_ui_node.call("pick", kind)
+			elif mode == "briefing_filled":
+				_ui_node.call("autofill")
 		if frame >= total_frames:
 			quit(0)
 		return
@@ -128,6 +155,19 @@ func _prepare(sim: BattleSim) -> void:
 			_fast_forward(sim, _is_target_window.bind(sim))
 		"flyer":
 			_fast_forward(sim, _is_flyer_on_screen.bind(sim))
+		"cairn":
+			_fast_forward(sim, _is_cairn_on_screen.bind(sim))
+
+
+func _is_cairn_on_screen(sim: BattleSim) -> bool:
+	# Stop once a Cairnback has walked a little way onto the lawn so the
+	# captured frames show the Fortified stone walker and its armor hits.
+	if sim.is_finished():
+		return true
+	for enemy in sim.enemies:
+		if enemy.alive and enemy.kind == M2Catalog.CAIRNBACK and enemy.pos_x <= 8400:
+			return true
+	return false
 
 
 func _is_flyer_on_screen(sim: BattleSim) -> bool:

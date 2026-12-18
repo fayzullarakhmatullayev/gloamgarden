@@ -1,5 +1,5 @@
 extends "res://tests/framework/test_case.gd"
-## M2 content: the slice catalog (8 flora, 7 enemies, 2 abilities, 6 levels),
+## M2 content: the slice catalog (8 flora, 8 enemies, 2 abilities, 6 levels),
 ## level well-formedness, and full deterministic SliceBot playthroughs of
 ## Hearthgarden 1-1 through 1-6.
 
@@ -17,7 +17,7 @@ const M1_FLORA: Array[StringName] = [
 ]
 const M1_ENEMIES: Array[StringName] = [&"gloamling", &"skitter", &"barkback"]
 const M2_NEW_FLORA: Array[StringName] = [&"frostfern", &"twinbell", &"caltrop_creeper", &"heartroot"]
-const M2_NEW_ENEMIES: Array[StringName] = [&"gloam_moth", &"burrower", &"bloater", &"rootbound_stag"]
+const M2_NEW_ENEMIES: Array[StringName] = [&"gloam_moth", &"burrower", &"bloater", &"cairnback", &"rootbound_stag"]
 const KNOWN_TERRAIN: String = "LSPDH."
 
 
@@ -187,6 +187,35 @@ func test_m2_catalog_roster_matches_the_vertical_slice() -> void:
 	assert_eq(stag.summon_count, 2)
 	assert_true(enemies.has(stag.summon_kind), "the summon kind is a real enemy")
 
+	# Fortified class (PLAN.md §2.6): Cairnback is a slow stone-plated walker
+	# that joins the evening gardens (1-5, 1-6). Thistles and Twinbells barely
+	# dent it; Cinderbloom, Heartroot and Dawnlance ignore its armor.
+	var cairnback: EnemyDef = enemies[&"cairnback"] as EnemyDef
+	assert_eq(cairnback.behavior, &"walker")
+	assert_false(cairnback.flying)
+	assert_eq(cairnback.max_hp, 360)
+	assert_eq(cairnback.speed, 2)
+	assert_eq(cairnback.damage, 12)
+	assert_eq(cairnback.attack_interval_ticks, 40)
+	assert_eq(cairnback.armor, 7)
+	assert_eq(cairnback.toughness_class(), &"fortified")
+	assert_eq(cairnback.damage_class(), &"bite")
+	assert_eq(cairnback.movement_type(), &"ground")
+	assert_eq(cairnback.threat_badges(), ["Ground", "Fortified"] as Array[String])
+	assert_true(cairnback.default_answer_cue().contains("armor"), "the cue names the armor answer")
+	assert_true(ArtLibrary.has_enemy_art(&"cairnback"), "Cairnback has hand-illustrated art")
+	# Armor really matters: a 20-damage Thistle hit loses 7 to armor, while a
+	# Cinderbloom pod (ignores_armor) lands in full.
+	assert_true(20 - cairnback.armor < 20)
+	assert_true((flora[&"cinderbloom"] as FloraDef).ignores_armor)
+	assert_true((flora[&"heartroot"] as FloraDef).ignores_armor)
+
+	# Every enemy ships its own answer cue for the briefing's enemy preview.
+	for kind in expected_enemies:
+		var cue_def: EnemyDef = enemies[kind] as EnemyDef
+		assert_true(cue_def.answer_cue != "", "answer cue for %s" % String(kind))
+		assert_eq(cue_def.default_answer_cue(), cue_def.answer_cue)
+
 	# Heartwood abilities.
 	var abilities: Dictionary = M2Catalog.abilities()
 	assert_eq(_sorted_keys(abilities), ["dawnlance", "raincall"] as Array)
@@ -216,10 +245,33 @@ func test_m2_levels_are_well_formed() -> void:
 	assert_eq(_sorted_keys(M2Catalog.levels()).size(), 6)
 	assert_eq(M2Catalog.level(&"no_such_level"), {}, "unknown levels return an empty config")
 
+	# Every garden's card bar is six slots (PLAN.md §2.10). The selection pool
+	# grows from exactly six on 1-1 to seven on 1-2 and the full eight from
+	# 1-3 on, so later gardens make the player choose what to leave at home.
 	var expected_loadout_sizes: Dictionary = {
-		&"hearthgarden_1_1": 5, &"hearthgarden_1_2": 7, &"hearthgarden_1_3": 8,
+		&"hearthgarden_1_1": 6, &"hearthgarden_1_2": 6, &"hearthgarden_1_3": 6,
+		&"hearthgarden_1_4": 6, &"hearthgarden_1_5": 6, &"hearthgarden_1_6": 6,
+	}
+	var expected_pool_sizes: Dictionary = {
+		&"hearthgarden_1_1": 6, &"hearthgarden_1_2": 7, &"hearthgarden_1_3": 8,
 		&"hearthgarden_1_4": 8, &"hearthgarden_1_5": 8, &"hearthgarden_1_6": 8,
 	}
+	var expected_defaults: Dictionary = {
+		&"hearthgarden_1_1": [&"lanternbud", &"thistle_slinger", &"bramble_bulwark", &"cinderbloom", &"frostfern", &"twinbell"],
+		&"hearthgarden_1_2": [&"lanternbud", &"thistle_slinger", &"bramble_bulwark", &"cinderbloom", &"frostfern", &"twinbell"],
+		&"hearthgarden_1_3": [&"lanternbud", &"thistle_slinger", &"bramble_bulwark", &"cinderbloom", &"twinbell", &"heartroot"],
+		&"hearthgarden_1_4": [&"lanternbud", &"thistle_slinger", &"bramble_bulwark", &"cinderbloom", &"twinbell", &"heartroot"],
+		&"hearthgarden_1_5": [&"lanternbud", &"thistle_slinger", &"bramble_bulwark", &"cinderbloom", &"twinbell", &"heartroot"],
+		&"hearthgarden_1_6": [&"lanternbud", &"thistle_slinger", &"bramble_bulwark", &"cinderbloom", &"twinbell", &"heartroot"],
+	}
+	# Logical time-of-day ladder (PLAN.md §2.9): morning -> high noon ->
+	# afternoon -> golden hour -> evening -> midnight, one direction only.
+	var expected_times: Dictionary = {
+		&"hearthgarden_1_1": "Morning", &"hearthgarden_1_2": "High Noon",
+		&"hearthgarden_1_3": "Afternoon", &"hearthgarden_1_4": "Golden Hour",
+		&"hearthgarden_1_5": "Evening", &"hearthgarden_1_6": "Midnight",
+	}
+	var time_ladder: Array[String] = []
 	var expected_abilities: Dictionary = {
 		&"hearthgarden_1_1": ["dawnlance"],
 		&"hearthgarden_1_2": ["dawnlance", "raincall"],
@@ -239,8 +291,8 @@ func test_m2_levels_are_well_formed() -> void:
 	var expected_themes: Dictionary = {
 		&"hearthgarden_1_1": "meadow_morning",
 		&"hearthgarden_1_2": "terrace_noon",
-		&"hearthgarden_1_3": "grove_golden",
-		&"hearthgarden_1_4": "pond_afternoon",
+		&"hearthgarden_1_3": "grove_afternoon",
+		&"hearthgarden_1_4": "pond_golden",
 		&"hearthgarden_1_5": "orchard_evening",
 		&"hearthgarden_1_6": "heartwood_night",
 	}
@@ -249,8 +301,8 @@ func test_m2_levels_are_well_formed() -> void:
 		&"hearthgarden_1_2": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater"],
 		&"hearthgarden_1_3": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"rootbound_stag"],
 		&"hearthgarden_1_4": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater"],
-		&"hearthgarden_1_5": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater"],
-		&"hearthgarden_1_6": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"rootbound_stag"],
+		&"hearthgarden_1_5": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"cairnback"],
+		&"hearthgarden_1_6": [&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"cairnback", &"rootbound_stag"],
 	}
 
 	var seen_themes: Dictionary = {}
@@ -266,18 +318,33 @@ func test_m2_levels_are_well_formed() -> void:
 		assert_true(BattleView.THEMES.has(String(expected_themes[level_id])), "%s theme exists in BattleView.THEMES" % label)
 		assert_false(seen_themes.has(expected_themes[level_id]), "%s theme is unique to this garden" % label)
 		seen_themes[expected_themes[level_id]] = true
-		assert_true(str(cfg.get("time_label", "")) != "", "%s time-of-day label" % label)
+		assert_eq(str(cfg.get("time_label", "")), String(expected_times[level_id]), "%s time-of-day label" % label)
+		time_ladder.append(str(cfg.get("time_label", "")))
 		assert_true(M2Catalog.LEVEL_ACCENTS.has(level_id), "%s has a level-select accent" % label)
 		assert_true(str(cfg["blurb"]) != "", "%s blurb" % label)
 		assert_true(int(cfg["starting_lumen"]) > 0)
 
-		# Loadout.
+		# Loadout (six slots) and the briefing's selection pool.
 		var loadout: Array = cfg["loadout"] as Array
-		assert_eq(loadout.size(), int(expected_loadout_sizes[level_id]), "%s loadout size" % label)
+		var pool: Array = cfg["card_pool"] as Array
 		var flora_defs: Dictionary = cfg["flora_defs"] as Dictionary
+		assert_eq(loadout.size(), int(expected_loadout_sizes[level_id]), "%s loadout size" % label)
+		assert_eq(loadout.size(), M2Catalog.LOADOUT_SLOTS, "%s loadout fills all six slots" % label)
+		assert_eq(pool.size(), int(expected_pool_sizes[level_id]), "%s card pool size" % label)
+		assert_true(pool.size() >= M2Catalog.LOADOUT_SLOTS, "%s pool offers at least six flora" % label)
+		var pool_seen: Dictionary = {}
+		for kind in pool:
+			assert_true(flora_defs.has(kind), "%s pool card %s has a def" % [label, String(kind)])
+			assert_false(pool_seen.has(kind), "%s pool lists %s once" % [label, String(kind)])
+			pool_seen[kind] = true
 		for kind in loadout:
 			assert_true(flora_defs.has(kind), "%s loadout card %s has a def" % [label, String(kind)])
+			assert_true(pool.has(kind), "%s loadout card %s is in the pool" % [label, String(kind)])
 		assert_eq(loadout[0], &"lanternbud", "%s always opens with Lanternbud" % label)
+		assert_eq(loadout, expected_defaults[level_id] as Array, "%s recommended six" % label)
+		assert_eq(M2Catalog.loadout_rejection(level_id, loadout), &"", "%s recommended loadout is valid" % label)
+		assert_eq(M2Catalog.level_pool(level_id), pool as Array, "%s level_pool matches card_pool" % label)
+		assert_eq(M2Catalog.default_loadout(level_id), loadout as Array, "%s default_loadout matches loadout" % label)
 
 		# Abilities.
 		var ability_cfg: Dictionary = cfg["abilities"] as Dictionary
@@ -329,6 +396,11 @@ func test_m2_levels_are_well_formed() -> void:
 		assert_true((waves[0]["spawns"] as Array).size() <= 4, "%s first wave is a gentle opener" % label)
 		assert_true(total_spawns >= 60, "%s total spawns %d" % [label, total_spawns])
 
+	# The six gardens follow the day -> night ladder in order (PLAN.md §2.9).
+	assert_eq(time_ladder, ["Morning", "High Noon", "Afternoon", "Golden Hour", "Evening", "Midnight"], "time-of-day ladder runs day -> dusk -> night")
+	assert_eq(M2Catalog.level_pool(&"no_such_level"), [] as Array[StringName], "unknown level has no pool")
+	assert_eq(M2Catalog.default_loadout(&"no_such_level"), [] as Array[StringName], "unknown level has no default loadout")
+
 	# Level 1-3's and 1-6's final waves open with the mini-boss in the middle lane.
 	for boss_level in [M2Catalog.LEVEL_1_3, M2Catalog.LEVEL_1_6]:
 		var final_wave_cfg: Dictionary = (M2Catalog.level(boss_level)["waves"] as Array)[7] as Dictionary
@@ -348,7 +420,8 @@ func test_m2_levels_are_well_formed() -> void:
 	assert_eq(sim.grid.get_terrain(4, 8), SimGrid.Terrain.POND)
 	assert_true(sim.has_ability(&"dawnlance"))
 	assert_true(sim.has_ability(&"raincall"))
-	assert_eq(sim.loadout.size(), 7)
+	assert_eq(sim.loadout.size(), 6, "the battle bar is the recommended six")
+	assert_eq(sim.loadout, M2Catalog.daylight_loadout(), "1-2 starts with its recommended six")
 	assert_eq(sim.waves.size(), 7)
 	assert_eq(sim.get_dusk_phase(), SimConstants.DUSK_GOLDEN_HOUR)
 	sim.tick()
@@ -371,6 +444,7 @@ func _play(level_id: StringName) -> Dictionary:
 	var boss_death_tick: int = -1
 	var weak_point_hits: int = 0
 	var lost_reasons: Array = []
+	var kills_by_kind: Dictionary = {}
 	while not sim.is_finished() and sim.current_tick < SliceBot.MAX_TICKS:
 		SliceBot.step(sim, level_id)
 		sim.tick()
@@ -383,7 +457,9 @@ func _play(level_id: StringName) -> Dictionary:
 				BattleSim.EVENT_DUSK_CHANGED:
 					dusk_phases.append(event.data["name"])
 				BattleSim.EVENT_ENEMY_DIED:
-					if event.data["kind"] == &"rootbound_stag":
+					var killed_kind: StringName = StringName(str(event.data["kind"]))
+					kills_by_kind[killed_kind] = int(kills_by_kind.get(killed_kind, 0)) + 1
+					if killed_kind == &"rootbound_stag":
 						boss_died = true
 						boss_death_tick = event.tick
 				BattleSim.EVENT_FLORA_DIED:
@@ -396,19 +472,23 @@ func _play(level_id: StringName) -> Dictionary:
 		"boss_death_tick": boss_death_tick,
 		"weak_point_hits": weak_point_hits,
 		"lost_reasons": lost_reasons,
+		"kills_by_kind": kills_by_kind,
 	}
 
 
 func test_slice_levels_are_winnable_by_the_slice_bot() -> void:
-	# Expected outcomes pinned for these seeds; they are the balance baseline of
-	# the vertical slice (see docs/RULES_SPEC.md v3 content tables).
+	# Expected outcomes pinned for these seeds with each garden's recommended
+	# six-card loadout: the balance baseline of the vertical slice (see
+	# docs/RULES_SPEC.md v3 content tables). The loadout is part of the state
+	# hash, so these hashes changed when the card bar moved to 6 slots and the
+	# Fortified Cairnback joined the evening gardens.
 	var expected: Dictionary = {
-		&"hearthgarden_1_1": {"tick": 21128, "kills": 65, "lost": 0, "hash": "a0e8374de2de67d7", "split": 0, "abilities": 0},
-		&"hearthgarden_1_2": {"tick": 22335, "kills": 84, "lost": 0, "hash": "a0fa2ca9ee9f7153", "split": 6, "abilities": 6},
-		&"hearthgarden_1_3": {"tick": 25647, "kills": 104, "lost": 1, "hash": "d89314be95bded82", "split": 7, "abilities": 4},
-		&"hearthgarden_1_4": {"tick": 25020, "kills": 115, "lost": 0, "hash": "f99cec4e80e39cae", "split": 9, "abilities": 1},
-		&"hearthgarden_1_5": {"tick": 25101, "kills": 122, "lost": 0, "hash": "e0492a1620697f5e", "split": 9, "abilities": 2},
-		&"hearthgarden_1_6": {"tick": 26159, "kills": 123, "lost": 1, "hash": "b8a1b9befaa48a02", "split": 11, "abilities": 4},
+		&"hearthgarden_1_1": {"tick": 21128, "kills": 65, "lost": 0, "hash": "16630b2e6028e452", "split": 0, "abilities": 0},
+		&"hearthgarden_1_2": {"tick": 22335, "kills": 84, "lost": 0, "hash": "edc929020c5230fa", "split": 6, "abilities": 6},
+		&"hearthgarden_1_3": {"tick": 25628, "kills": 104, "lost": 1, "hash": "af97749ecc55b32a", "split": 7, "abilities": 3},
+		&"hearthgarden_1_4": {"tick": 25020, "kills": 115, "lost": 0, "hash": "c6d1e1c95f9c47df", "split": 9, "abilities": 1},
+		&"hearthgarden_1_5": {"tick": 26100, "kills": 127, "lost": 0, "hash": "ebd744f127db7957", "split": 9, "abilities": 2},
+		&"hearthgarden_1_6": {"tick": 26640, "kills": 128, "lost": 1, "hash": "40ea7b2f6b4d9cd9", "split": 11, "abilities": 3},
 	}
 	for level_id in M2Catalog.level_ids():
 		var result: Dictionary = _play(level_id)
@@ -441,6 +521,7 @@ func test_slice_levels_are_winnable_by_the_slice_bot() -> void:
 		assert_eq(int(counts.get(BattleSim.EVENT_ABILITY_USED, 0)), int(want["abilities"]), "%s: Heartwood casts" % label)
 		assert_eq(int(counts.get(BattleSim.EVENT_ENEMY_SPLIT, 0)), int(want["split"]), "%s: Bloater splits" % label)
 
+		var kills_by_kind: Dictionary = result["kills_by_kind"] as Dictionary
 		match level_id:
 			&"hearthgarden_1_1":
 				assert_true(counts.has(BattleSim.EVENT_FLORA_PULSED), "Frostfern pulses")
@@ -448,11 +529,13 @@ func test_slice_levels_are_winnable_by_the_slice_bot() -> void:
 				assert_false(counts.has(BattleSim.EVENT_BOSS_TELEGRAPH), "no mini-boss in 1-1")
 				assert_false(counts.has(BattleSim.EVENT_ENEMY_SPLIT), "no Bloaters in 1-1")
 				assert_true(int(counts.get(BattleSim.EVENT_PROJECTILE_FIRED, 0)) > 0, "shooters fire")
+				assert_false(kills_by_kind.has(&"cairnback"), "no Cairnback in the morning garden")
 			&"hearthgarden_1_2":
 				assert_true(counts.has(BattleSim.EVENT_FLORA_PULSED), "Frostfern pulses")
 				assert_false(counts.has(BattleSim.EVENT_BEAM_FIRED), "no Heartroot in the 1-2 loadout")
 				assert_false(counts.has(BattleSim.EVENT_BOSS_TELEGRAPH), "no mini-boss in 1-2")
 				assert_true(int(counts.get(BattleSim.EVENT_ENEMY_SPLIT, 0)) > 0, "Bloaters split")
+				assert_false(kills_by_kind.has(&"cairnback"), "no Cairnback at high noon")
 			&"hearthgarden_1_3", &"hearthgarden_1_6":
 				assert_true(int(counts.get(BattleSim.EVENT_BEAM_FIRED, 0)) > 0, "Heartroot beams")
 				assert_true(int(counts.get(BattleSim.EVENT_FLORA_HEALED, 0)) > 0, "Raincall heals")
@@ -465,11 +548,25 @@ func test_slice_levels_are_winnable_by_the_slice_bot() -> void:
 				assert_eq(int(counts.get(BattleSim.EVENT_BOSS_PHASE_CHANGED, 0)), 1, "phase 2 triggers exactly once")
 				assert_true(int(result["weak_point_hits"]) >= 1, "the Stag is punished while staggered")
 				assert_true((result["lost_reasons"] as Array).has("stampede"), "the charge stamps out a wall")
-			&"hearthgarden_1_4", &"hearthgarden_1_5":
+				if level_id == &"hearthgarden_1_6":
+					assert_true(int(kills_by_kind.get(&"cairnback", 0)) > 0, "Fortified Cairnbacks fall to Heartroot at midnight")
+				else:
+					assert_false(kills_by_kind.has(&"cairnback"), "no Cairnback in the afternoon grove")
+			&"hearthgarden_1_4":
 				assert_true(int(counts.get(BattleSim.EVENT_BEAM_FIRED, 0)) > 0, "Heartroot beams")
 				assert_false(counts.has(BattleSim.EVENT_BOSS_TELEGRAPH), "no mini-boss in %s" % label)
 				assert_true(int(counts.get(BattleSim.EVENT_ENEMY_SPLIT, 0)) > 0, "Bloaters split")
-				assert_true(int(counts.get(BattleSim.EVENT_FLORA_PULSED, 0)) > 0, "Frostfern pulses")
+				# The recommended six for the full-roster gardens swaps Frostfern
+				# for Heartroot, so the pulse is left at home unless the player
+				# picks Frostfern into a slot on the briefing.
+				assert_false(counts.has(BattleSim.EVENT_FLORA_PULSED), "the recommended six leaves Frostfern at home")
+				assert_false(kills_by_kind.has(&"cairnback"), "Cairnback arrives in the evening garden")
+			&"hearthgarden_1_5":
+				assert_true(int(counts.get(BattleSim.EVENT_BEAM_FIRED, 0)) > 0, "Heartroot beams")
+				assert_false(counts.has(BattleSim.EVENT_BOSS_TELEGRAPH), "no mini-boss in %s" % label)
+				assert_true(int(counts.get(BattleSim.EVENT_ENEMY_SPLIT, 0)) > 0, "Bloaters split")
+				assert_false(counts.has(BattleSim.EVENT_FLORA_PULSED), "the recommended six leaves Frostfern at home")
+				assert_true(int(kills_by_kind.get(&"cairnback", 0)) > 0, "Fortified Cairnbacks show up and fall in 1-5")
 
 
 func test_slice_levels_are_deterministic_and_seed_sensitive() -> void:

@@ -697,7 +697,15 @@ a golden hover ring on the ground beneath them, and the first flyer of each leve
 | Gloam Moth | `gloam_moth` | flyer | 50 | 5 | 5 | 24 | 0 | `flying = true`; never bites or blocks; only Twinbell petals, Heartroot beams and Dawnlance can hit it; Raincall and Frostfern cannot chill it (Caltrop never targets it) |
 | Burrower | `burrower` | burrower | 140 | 3 | 8 | 30 | 0 | tunnels once under the first blocker unless `STONE` lies directly beyond it (§5.9) |
 | Bloater | `bloater` | bloater | 130 | 2 | 6 | 40 | 0 | on death splits into 2 `gloamling` 30 ticks later unless chilled or killed < 60 ticks after spawning (§5.7) |
+| Cairnback | `cairnback` | walker | 360 | 2 | 12 | 40 | 7 | Fortified stone walker (added in the round-4 slice pass; waves 5–8 of 1-5 and 1-6); flat armor 7 makes Thistle (20→13), Twinbell (18→11) and Caltrop (8→1) nearly useless — Cinderbloom, Heartroot and Dawnlance ignore armor |
 | The Rootbound Stag | `rootbound_stag` | charger | 900 | 1 | 30 | 45 | 8 | mini-boss: wind-up → charge → stagger state machine (§5.10); immune to chill and Deep Night; weak point ×1.5 while staggered; phase 2 at ≤ half HP |
+
+Every enemy definition also carries an `answer_cue` string and taxonomy helpers used by the
+briefing's enemy preview (presentation only — they do not affect the simulation):
+`toughness_class()` (Light if HP ≤ 80; Boss if `charger`; Fortified if armor ≥ 6 and HP ≥ 320;
+Tough if armor ≥ 3 or HP ≥ 180; else Standard), `damage_class()` (`charger` → Siege, `flyer` →
+none, else Bite), `movement_type()` (`air` / `burrow` / `ground`), `threat_badges()` (Boss, Air or
+Ground, Fortified or Armored, Burrower, Splitter) and `default_answer_cue()`.
 
 Stag tuning (`EnemyDef`): `charge_damage = 500`, `charge_speed = 12` (`14` in phase 2),
 `telegraph_ticks = 90` (`60`), `charge_cooldown_ticks = 420` (`360`), `first_charge_ticks = 300`,
@@ -720,18 +728,37 @@ in all five lanes. Sky Lumen uses the helper `_lumen(first, 420)` (interval 420 
 value 25, cap 12): 1-1 and 1-2 have their first sky drop due at tick 120 (2 s), 1-3 through 1-6
 at tick 150 (2.5 s). Seeds are fixed by `M2Catalog.level_seed(id)`. Each garden also carries a
 `theme` key (`BattleView.THEMES`) for its visual spot and a `time_label` for the level-select
-chip: 1-1 `meadow_morning` (Morning), 1-2 `terrace_noon` (High Noon), 1-3 `grove_golden`
-(Golden Hour), 1-4 `pond_afternoon` (Afternoon), 1-5 `orchard_evening` (Evening), 1-6
-`heartwood_night` (Midnight).
+chip, stepping along the day → night ladder: 1-1 `meadow_morning` (Morning), 1-2 `terrace_noon`
+(High Noon), 1-3 `grove_afternoon` (Afternoon), 1-4 `pond_golden` (Golden Hour), 1-5
+`orchard_evening` (Evening), 1-6 `heartwood_night` (Midnight).
 
-| Id | Index | Name | Seed | Start Lumen | Cards | Abilities | Dusk / Deep Night (ticks) | Waves: start tick (spawns) |
+**Loadout (`card_pool` and `loadout`).** Since the round-4 slice pass each level config carries
+`card_pool` (the garden's unlocked selection shown on the briefing) and `loadout` (its
+recommended six, used as the fallback when the player has not chosen). `M2Catalog.level_pool(id)`,
+`default_loadout(id)`, `loadout_rejection(id, chosen)` (`&""` valid, else `unknown_level`,
+`not_a_list`, `not_in_pool`, `duplicate`, `wrong_size`) and `resolve_loadout(id, chosen)` (the
+chosen six when valid, else the recommended six; always a fresh `Array[StringName]`) govern both.
+The battle receives the chosen six as `config.loadout` (already hashed into the state hash), so
+the card bar is those six cards on hotkeys `1`–`6`. The recommended six: **daylight six**
+`[Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom, Frostfern, Twinbell]` on 1-1 and 1-2;
+**core six** `[Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom, Twinbell, Heartroot]` on
+1-3…1-6.
+
+| Id | Index | Name | Seed | Start Lumen | Pool / recommended six | Abilities | Dusk / Deep Night (ticks) | Waves: start tick (spawns) |
 |---|---|---|---|---|---|---|---|---|
-| `hearthgarden_1_1` | 1-1 | First Light | 1101 | 150 | 5: Lanternbud, Thistle Slinger, Bramble Bulwark, Frostfern, Twinbell | Dawnlance | 15600 (260 s) / 18000 (300 s) | 7: 2400 (3), 5100 (5), 7800 (7), 10500 (9), 13200 (11), 16200 (13), 19200 (17) — 65 |
-| `hearthgarden_1_2` | 1-2 | Root and Bramble | 1202 | 175 | 7: + Cinderbloom, Caltrop Creeper | Dawnlance, Raincall | 16800 (280 s) / 19200 (320 s) | 7: 2400 (4), 5400 (6), 8400 (8), 11400 (10), 14400 (11), 17400 (14), 20400 (19) — 72 |
-| `hearthgarden_1_3` | 1-3 | The Rootbound Stag | 1303 | 200 | 8: full loadout (`M2Catalog.full_loadout()`) | Dawnlance, Raincall | 17400 (290 s) / 20700 (345 s) | 8: 2400 (3), 5400 (6), 8700 (8), 12000 (11), 15000 (13), 18000 (16), 21000 (19), 23400 (12) — 88 (including the Stag in the final wave) |
-| `hearthgarden_1_4` | 1-4 | Lilypond Crossing | 1404 | 225 | 8: full loadout | Dawnlance, Raincall | 17100 (285 s) / 20100 (335 s) | 8: 2400 (4), 5400 (7), 8400 (10), 11400 (12), 14400 (14), 17400 (16), 20400 (18), 23400 (16) — 97 |
-| `hearthgarden_1_5` | 1-5 | Ember Orchard | 1505 | 250 | 8: full loadout | Dawnlance, Raincall | 17100 (285 s) / 20400 (340 s) | 8: 2400 (4), 5400 (7), 8400 (10), 11400 (13), 14400 (15), 17400 (17), 20400 (20), 23400 (18) — 104 |
-| `hearthgarden_1_6` | 1-6 | Heartwood Midnight | 1606 | 275 | 8: full loadout | Dawnlance, Raincall | 16800 (280 s) / 20400 (340 s) | 8: 2400 (4), 5400 (6), 8400 (9), 11400 (12), 14400 (16), 17400 (18), 20400 (18), 24000 (14) — 97 (including the Stag leading the final wave) |
+| `hearthgarden_1_1` | 1-1 | First Light | 1101 | 150 | 6: the daylight six (pool = recommended) | Dawnlance | 15600 (260 s) / 18000 (300 s) | 7: 2400 (3), 5100 (5), 7800 (7), 10500 (9), 13200 (11), 16200 (13), 19200 (17) — 65 |
+| `hearthgarden_1_2` | 1-2 | Root and Bramble | 1202 | 175 | 7: daylight six + Caltrop Creeper; recommended = daylight six | Dawnlance, Raincall | 16800 (280 s) / 19200 (320 s) | 7: 2400 (4), 5400 (6), 8400 (8), 11400 (10), 14400 (11), 17400 (14), 20400 (19) — 72 |
+| `hearthgarden_1_3` | 1-3 | The Rootbound Stag | 1303 | 200 | 8: full roster (`M2Catalog.full_loadout()`); recommended = core six | Dawnlance, Raincall | 17400 (290 s) / 20700 (345 s) | 8: 2400 (3), 5400 (6), 8700 (8), 12000 (11), 15000 (13), 18000 (16), 21000 (19), 23400 (12) — 88 (including the Stag in the final wave) |
+| `hearthgarden_1_4` | 1-4 | Lilypond Crossing | 1404 | 225 | 8: full roster; recommended = core six | Dawnlance, Raincall | 17100 (285 s) / 20100 (335 s) | 8: 2400 (4), 5400 (7), 8400 (10), 11400 (12), 14400 (14), 17400 (16), 20400 (18), 23400 (16) — 97 |
+| `hearthgarden_1_5` | 1-5 | Ember Orchard | 1505 | 250 | 8: full roster; recommended = core six | Dawnlance, Raincall | 17100 (285 s) / 20400 (340 s) | 8: 2400 (4), 5400 (7), 8400 (10), 11400 (13), 14400 (15), 17400 (17), 20400 (20), 23400 (18) — 109 (including 5 Cairnbacks in waves 5–8) |
+| `hearthgarden_1_6` | 1-6 | Heartwood Midnight | 1606 | 275 | 8: full roster; recommended = core six | Dawnlance, Raincall | 16800 (280 s) / 20400 (340 s) | 8: 2400 (4), 5400 (6), 8400 (9), 11400 (12), 14400 (16), 17400 (18), 20400 (18), 24000 (14) — 102 (including 5 Cairnbacks in waves 5–8 and the Stag leading the final wave) |
+
+**Enemy preview from wave data (`enemy_kinds_for` / `enemy_preview`).** The briefing's "Possible
+Gloam" list is derived from each level's raw wave spawns (never hand-listed), returned in
+`enemy_defs()` roster order. Slice result: 1-1 — Gloamling, Skitter, Barkback, Gloam Moth; 1-2
+and 1-4 — the same plus Burrower, Bloater; 1-3 — those six plus The Rootbound Stag; 1-5 — those
+six plus Cairnback; 1-6 — all eight kinds. Each preview entry carries `kind`, `name`, `def`,
+`badges`, `cue`, `toughness`, `damage`, `movement` and `flying`.
 
 **Pacing intent (rebalanced 2026-12-18 after playtest feedback):** the first wave arrives at
 40 s with only 3–4 ground Gloamlings spread over three to four lanes, and the opening waves are
@@ -739,8 +766,9 @@ separated by 45–55 s (waves 1–2 are ground-only in 1-1; the first Gloam Moth
 90 s and the first Burrower at ~107 s; the first Gloam Moth in 1-1 arrives in wave 3 at 130 s).
 The terrors ramp in later: Dusk falls between waves 5 and 6, Deep Night before the final wave(s)
 (with a 40 s gap before the Stag's final wave in 1-3), and the Rootbound Stag leads wave 8 of
-1-3 and 1-6. Levels 1-4 and 1-5 are Stag-free swarm gardens (all six non-boss kinds, no Stag)
-leading up to the 1-6 finale. The tables above list `start_tick (spawns)` per wave; the full
+1-3 and 1-6. Level 1-4 is a Stag-free swarm garden (six kinds, no Cairnback); 1-5 adds the
+Fortified Cairnback in waves 5–8; 1-6 fields all eight kinds. The tables above list
+`start_tick (spawns)` per wave; the full
 per-spawn delay/lane/kind data is the source of truth in `src/content/m2_catalog.gd`.
 
 Terrain layouts (`terrain_rows`, rows = lanes 0..4, columns 0..8):
@@ -754,15 +782,20 @@ Terrain layouts (`terrain_rows`, rows = lanes 0..4, columns 0..8):
 | 1-5 | `H...S...P` / `..P...H..` / `.S...P...` / `D....S..P` / `..H...P..` |
 | 1-6 | `H..P.S...` / `.P....H.P` / `..S..P...` / `D.P...S..` / `.H...P..P` |
 
-Extra level keys (`id`, `index`, `short_name`, `name`, `biome`, `theme`, `time_label`, `blurb`)
-are ignored by `BattleSim` and read by the UI. `M2Catalog.next_level_id(id)` returns the
-following garden or `&""` for the last one (1-6).
+Extra level keys (`id`, `index`, `short_name`, `name`, `biome`, `theme`, `time_label`, `blurb`,
+`card_pool`, `loadout`) are ignored by `BattleSim` except `loadout`, which it reads as the
+ordered card list (`card_pool` is read only by the briefing UI). `M2Catalog.next_level_id(id)`
+returns the following garden or `&""` for the last one (1-6).
 
-**SliceBot balance baselines** (deterministic, pinned in `tests/unit/test_m2_content.gd`): 1-1
-wins at tick **21128**, hash `a0e8374de2de67d7`; 1-2 at tick **22335**, hash `a0fa2ca9ee9f7153`;
-1-3 at tick **25647**, hash `d89314be95bded82`; 1-4 at tick **25020**, hash
-`f99cec4e80e39cae`; 1-5 at tick **25101**, hash `e0492a1620697f5e`; 1-6 at tick **26159**, hash
-`b8a1b9befaa48a02`. `tools/slice_demo.gd` replays all six.
+**SliceBot balance baselines** (deterministic, pinned in `tests/unit/test_m2_content.gd`; the
+SliceBot plays each garden with its recommended six): 1-1 wins at tick **21128**, hash
+`16630b2e6028e452` (65 kills, 0 lost); 1-2 at tick **22335**, hash `edc929020c5230fa` (84 kills,
+0 lost); 1-3 at tick **25628**, hash `af97749ecc55b32a` (104 kills, 1 lost — Stag felled at tick
+24243, `lost_reason` stampede); 1-4 at tick **25020**, hash `c6d1e1c95f9c47df` (115 kills, 0
+lost); 1-5 at tick **26100**, hash `ebd744f127db7957` (127 kills, 0 lost); 1-6 at tick **26640**,
+hash `40ea7b2f6b4d9cd9` (128 kills, 1 lost — Stag felled at tick 24900, stampede).
+`tools/slice_demo.gd` replays all six. The M1 greybox baseline (`5737741cd5b69934`) and the M0
+sim demo (`7e8d6adb3b676355`) are unchanged.
 
 ---
 
@@ -825,12 +858,13 @@ processed in array order.
 | `tests/unit/test_cinderbloom.gd` | Lobbed flight and target tracking, ±1 lane splash, inclusive radius boundary, dead-target impact, armor ignore, multi-kill |
 | `tests/unit/test_waves_win.gd` | Wave lifecycle events, victory timing and freeze, Wardstone sweep win, breach defeating wave clear, invalid waves, wave+raw spawn coexistence, `get_wave_status` |
 | `tests/unit/test_m1_content.gd` | Default loadout, flora/enemy definition values, fresh catalogue objects, greybox level shape and first ticks |
-| `tests/unit/test_m2_content.gd` | M2 catalog roster and definitions, ability definitions, level well-formedness, seed pins, full deterministic SliceBot wins of 1-1, 1-2, 1-3 (tick/hash baselines) |
+| `tests/unit/test_m2_content.gd` | M2 catalog roster and definitions (8 flora, 8 enemies incl. Cairnback stats/badges/cue), ability definitions, level well-formedness, seed pins, time-of-day ladder order, per-level `card_pool` / recommended six, full deterministic SliceBot wins of 1-1 … 1-6 with the recommended six (tick/hash/kill baselines) |
+| `tests/unit/test_briefing_loadout.gd` | Briefing data and hand-off: 6 slots, pools (6/7/8) and recommended six per level, `loadout_rejection` reasons and order, `resolve_loadout` freshness/fallback, wave-driven enemy preview order and fields, EnemyDef taxonomy rows for all 8 enemies (all five toughness classes present), time-of-day ladder labels and theme palettes (old ids gone), `BattleLaunch` loadout validation/fallback, sim loadout hash sensitivity and a full battle won with a custom (reversed) six, briefing scene/script load checks |
 | `tests/unit/test_m2_terrain.gd` | Terrain layout loading, stone/pond plantability, pond slowdown, shade production and regeneration, high-ground range and projectile speed |
 | `tests/unit/test_m2_dusk_abilities.gd` | Dusk phase boundaries and events, sky Lumen interval scaling, Frostfern/Heartroot moonlit bonuses, Deep Night speed, Dawnlance and Raincall rules/rejections/cooldowns, hash coverage |
 | `tests/unit/test_m2_flora.gd` | Frostfern 3×3 pulse, Twinbell alternating/fallback lanes and `hits_air`, Caltrop hazard trigger/cooldown/chill, Heartroot charge and piercing beam, range limits |
 | `tests/unit/test_m2_enemies.gd` | Gloam Moth flight and air targeting, Burrower tunnel/stone block, Bloater split conditions and pending children, Stag state machine, weak point, phase 2 and summons, chill immunity |
-| `tests/unit/test_m2_integration.gd` | ArtLibrary (all 15 hand-illustrated sprites load at 256×256, heights, unknown fallbacks), SfxDirector (sound definitions, synthesised 16-bit PCM, cached, looping music), Audio bridge null-safety, ProgressStore (first/best clears, reset, corrupt file, scratch path), BattleLaunch hand-off/fallback, level seeds and `next_level_id` |
+| `tests/unit/test_m2_integration.gd` | ArtLibrary (all hand-illustrated sprites load at 256×256, heights, unknown fallbacks), SfxDirector (sound definitions, synthesised 16-bit PCM, cached, looping music), Audio bridge null-safety, ProgressStore (first/best clears, reset, corrupt file, scratch path), BattleLaunch hand-off/fallback, level seeds and `next_level_id` |
 | `tests/unit/test_determinism_m1.gd` | Greybox bot run twice identical (hash/history/events/log), replay from log, second seed, scripted multi-command session replay |
 | `tests/unit/test_determinism.gd` | M0: equal-seed equality, divergence, full replay from command log, hash sensitivity, log isolation, long run |
 | `tests/unit/test_battle_layout.gd` | Presentation layout math: board bounds, world-x mapping against column centers, lane centers, cell round-trips, out-of-grid sentinel, Wardstone positions |
@@ -839,5 +873,5 @@ processed in array order.
 
 **Performance budget:** sim tick p99 ≤ 1,000 µs (plan §4.4). `tools/sim_bench.gd` is the
 regression check; `tools/greybox_demo.gd` proves the M1 greybox level is completable by a rules-only
-bot, and `tools/slice_demo.gd` proves all three M2 Hearthgarden levels are completable by the
+bot, and `tools/slice_demo.gd` proves all six M2 Hearthgarden gardens are completable by the
 SliceBot. See `CHANGELOG.md` for the latest measured results.

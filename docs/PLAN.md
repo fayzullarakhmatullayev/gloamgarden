@@ -2,7 +2,7 @@
 
 > **Working title:** Gloamgarden — *"Where the light takes root."*
 > **Version:** 0.1 (initial plan) · **Date:** 2026-12-18
-> **Status:** M2 "Vertical slice" implemented on 2026-12-18 (v0.3.0-m2) — rules spec v3 (`SIM_VERSION = 3`): 8 flora, 7 Gloam creatures including the Rootbound Stag mini-boss, terrain effects, the Dusk cycle, chill, Heartwood abilities (Dawnlance, Raincall), three Hearthgarden levels, hand-authored SVG character sprites, a procedural audio director, a responsive HUD/level select/progress store; 162 tests green, all three slice levels won by the deterministic SliceBot. **The M2 gate (§6.1) is not yet passed:** it needs human playtests, a real-hardware fps measurement of the battle scene, settings/rebind/gamepad, an exported build, and — for the visual promise — a decision on commissioning final art/audio (§9 item 1).
+> **Status:** M2 "Vertical slice" implemented on 2026-12-18 (public build v0.3.0-m2; working tree is ahead of it with the round-4 slice pass) — rules spec v3 (`SIM_VERSION = 3`): 8 flora, 8 Gloam creatures (including the Rootbound Stag mini-boss and the Fortified Cairnback), terrain effects, the Dusk cycle, chill, Heartwood abilities (Dawnlance, Raincall), six Hearthgarden gardens ordered on the day → night ladder, the **pre-battle briefing** (6 empty loadout slots filled from the garden's selection + enemy preview generated from wave data), hand-authored SVG character sprites, a procedural audio director, a responsive HUD/level select/progress store; 173 tests green, all six slice levels won by the deterministic SliceBot with their 6-card loadouts. **The M2 gate (§6.1) is not yet passed:** it needs human playtests, a real-hardware fps measurement of the battle scene, settings/rebind/gamepad, a clean-machine run of the exported build, and — for the visual promise — a decision on commissioning final art/audio (§9 item 1).
 > **Working title check:** No "Gloamgarden" found on the Steam store on 2026-12-18. This is not a trademark clearance — do a proper search before the store page goes live.
 
 ---
@@ -86,7 +86,7 @@ a damage band and a delivery type from the taxonomy in §2.6.
 
 Full roster adds: multi-lane artillery, air-only defense, a Lumen-based shield, a berserker that grows when allies fall, a dusk-blooming sniper, and terrain specialists for pond/shade/high ground. Each biome introduces 2–3 new flora and 1–2 enemies, then remixes them.
 
-### 2.5 The Gloam (launch target: 15 enemies + 5 bosses · vertical slice: 6 + 1 mini-boss)
+### 2.5 The Gloam (launch target: 15 enemies + 5 bosses · vertical slice: 7 + 1 mini-boss)
 
 | Enemy (slice) | Threat / answer |
 |---|---|
@@ -96,6 +96,7 @@ Full roster adds: multi-lane artillery, air-only defense, a Lumen-based shield, 
 | **Gloam Moth** | Flying; ignores blockers and ground hazards; only air-capable flora hit it |
 | **Burrower** | Tunnels under the first blocker; punishes over-reliance on walls |
 | **Bloater** | Splits into two Gloamlings shortly after death unless chilled or finished quickly |
+| **Cairnback** (Fortified, added in the round-4 slice pass) | Slow stone-cairn walker, 360 HP and **armor 7**: thistles and Twinbell petals barely scratch it — answer with armor-ignoring Cinderbloom, Heartroot or Dawnlance. Appears in 1-5 and 1-6 |
 | **The Rootbound Stag** (mini-boss) | Lane-charging boss with two phases; telegraphed charge, summons Skitters, weak point exposed after impact |
 
 Full roster adds: shield-bearers, healers, ranged spitters, enemies that extinguish Lumen, terrain corruptors, and one multi-phase boss per biome. Every Gloam is built from a **toughness class × damage class × movement type** (§2.6) — the slice already spans Light to Boss and Bite to Siege.
@@ -115,7 +116,7 @@ archetype has at least two answers in the full roster (one cheap common answer, 
 | **Light (swarm)** | 40–80 | 0 | Gloam Moth (50 HP, air), Skitter (60 HP, fast) |
 | **Standard** | 100–160 | 0–2 | Gloamling (100), Bloater (130), Burrower (140) |
 | **Tough** | 180–300 | 3–5 | Barkback (220 HP, armor 5) |
-| **Fortified** | 320–450 | 6–9, or damage caps / shields | planned shield-bearers and spore-armoured packs (biomes 2–4) |
+| **Fortified** | 320–450 | 6–9, or damage caps / shields | **Cairnback** (360 HP, armor 7, 12 bite, slow ground walker — in 1-5 and 1-6); planned shield-bearers and spore-armoured packs (biomes 2–4) |
 | **Boss** | 800+ | armor + weak points + phases | Rootbound Stag (900 HP, armor 8, ×1.5 stagger weak point) |
 
 **Gloam damage classes (how a Gloam threatens your defence):** **Bite** — steady low melee damage
@@ -139,6 +140,13 @@ single-target vs multi-lane / splash, direct vs armor-ignoring, damage vs contro
 Launch target: every toughness class has a Chip answer, a Standard/Heavy answer and an
 armor-ignoring answer; each biome adds 2–3 flora and 1–2 Gloam with a class combination not seen
 before, then remixes the earlier ones with fresh terrain and time of day.
+
+**Slice status (round-4 slice pass, 2026-12-18):** the taxonomy is live in code — `EnemyDef` exposes
+`toughness_class()`, `damage_class()`, `movement_type()`, `threat_badges()` and
+`default_answer_cue()`, and the briefing's enemy preview is generated from the wave data. The
+**Fortified** class entered the slice with the **Cairnback** (1-5, 1-6). Still to come from this
+section: a Spitter/Disruptor Gloam and additional flora across the delivery types; the rest of the
+20 flora / 15 enemies + 5 bosses roster is M3 work.
 
 ### 2.7 Heartwood abilities (launch 3 · slice 2)
 
@@ -178,9 +186,12 @@ Long-cooldown, high-impact buttons next to the card bar.
   a daylight level spends most of its time in bright day (Dusk arrives late), a dusk level starts
   at Golden Hour and reaches Deep Night for the finale, a night level is dark almost from the
   first wave (Lanternbud and night-blooming flora carry it).
-  *Slice note:* the six gardens currently run Morning, High Noon, Golden Hour, Afternoon, Evening,
-  Midnight — 1-3 (Golden Hour) sits before 1-4 (Afternoon), out of order. The next slice pass
-  reorders them onto the ladder; the labels are provisional until then.
+  *Slice note (updated in the round-4 slice pass):* the six gardens now step in order along the
+  ladder — 1-1 Morning → 1-2 High Noon → 1-3 **Afternoon** → 1-4 **Golden Hour** → 1-5 Evening →
+  1-6 Midnight. 1-3 ("The Rootbound Stag") moved onto the bright afternoon grove theme
+  (`grove_afternoon`) and 1-4 ("Lilypond Crossing") onto the warm amber theme (`pond_golden`); the
+  old reversed pairing is gone. Dusk itself is still the in-battle cycle (§2.8), not a separate
+  garden label.
 
 - **Nightfall (endless):** escalating waves; after every third wave pick 1 of 3 relics. Local best + global leaderboard by waves survived.
 - **Daily Bloom:** one seeded challenge per day (fixed biome, loadout, modifiers). Global leaderboard. This is our deterministic-sim showcase.
@@ -218,11 +229,20 @@ they are about to face. The briefing screen sits between garden select and the b
 - **Deterministic and testable:** the chosen 6-card loadout becomes part of the battle's start
   command / level setup and is covered by the state hash; `SliceBot` fills its planned 6 cards on
   the briefing step, so every level baseline stays reproducible.
-- **Slice status (2026-12-18):** **not yet built** — the public slice currently hands each garden
-  a fixed 5/7/8-card bar and has no pre-battle screen. Implementing it (briefing screen, 6-slot
-  loadout passed to the sim, enemy preview from wave data, 6-slot card bar, re-baselined tests
-  and bot plans, plus the time-of-day reorder and §2.6 roster variety) is the first item of the
-  next slice pass.
+- **Slice status (round-4 slice pass, 2026-12-18): built.** `src/ui/briefing.tscn/.gd` sits
+  between garden select and the battle: six empty `SlotCard`s, a `RosterCard` grid of the garden's
+  `card_pool` (1-1: 6, 1-2: 7, 1-3…1-6: 8), a "Recommended" auto-fill (also `R`), and "Start
+  Battle" enabled only when `M2Catalog.loadout_rejection(level_id, chosen)` is `&""` (six distinct
+  pool flora). The right panel lists `M2Catalog.enemy_preview(level_id)` — every Gloam kind present
+  in the level's waves, in roster order, with portrait, threat badges (Ground / Air / Armored /
+  Fortified / Burrower / Splitter / Boss) and a one-line answer cue from `EnemyDef.answer_cue`.
+  The chosen six travel through `BattleLaunch.launch(id, chosen)` into the level config and the
+  sim (`sim.loadout`, hashed by the state hash), and the battle's card bar is those six on `1`–`6`.
+  Each garden carries `default_loadout()` (recommended six) and `card_pool`: 1-1 daylight six
+  (Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom, Frostfern, Twinbell), 1-3…1-6
+  recommended core six (…, Twinbell, Heartroot; Frostfern and Caltrop left at home), and the
+  SliceBot still wins every garden with the recommended six. Next Garden always returns to the
+  briefing; Retry keeps the chosen six.
 
 ### 2.11 Win, lose, retry
 
@@ -414,7 +434,7 @@ Multiplayer/co-op/PvP · mobile · console ports · mod SDK · 3D · voice actin
 |---|---|---|---|
 | **M0 — Pre-production** | 1–2 | Godot project + repo hygiene + CI; rules spec; deterministic sim skeleton; input map; settings skeleton; placeholder style frame; ART_BIBLE draft; perf baseline scene; CREDITS log | Project boots with zero errors; greybox benchmark holds 60 fps on UHD 770; rules spec approved |
 | **M1 — Core prototype ("First Bloom")** | 3–5 | 5×9 grid, Lumen, 4 flora, 3 enemies, Wardstone, wave runner, win/lose, minimal HUD, instant retry, all placeholder art; unit + replay tests | Greybox is genuinely fun: 5 internal testers finish a 5-minute level unaided and ask for another |
-| **M2 — Vertical slice ("Act I")** | 6–11 | **Target-quality** biome 1 + 3 levels; 8 flora, 6 enemies + Rootbound Stag; 2 Heartwood abilities; terrain + Dusk cycle; full VFX/lighting/audio pass; menus, settings, pause, save, rebind, gamepad; Steam stub; ~20 external playtesters. **Next slice pass (owner direction 2026-12-18):** pre-battle briefing with a 6-slot loadout chosen from the roster + enemy preview for the level; the six gardens reordered onto the day → night ladder; wider flora/Gloam toughness–damage variety (§2.6, §2.9–2.10) | See §6.1 gate checklist — this is the go/no-go for the whole project |
+| **M2 — Vertical slice ("Act I")** | 6–11 | **Target-quality** biome 1 + 3 levels; 8 flora, 6 enemies + Rootbound Stag; 2 Heartwood abilities; terrain + Dusk cycle; full VFX/lighting/audio pass; menus, settings, pause, save, rebind, gamepad; Steam stub; ~20 external playtesters. **Round-4 slice pass (built 2026-12-18):** pre-battle briefing with 6 empty loadout slots filled from the garden's selection + enemy preview generated from wave data; the six gardens reordered onto the day → night ladder; first roster variety entry (Fortified Cairnback) on the §2.6 taxonomy — more flora/Gloam combos to follow | See §6.1 gate checklist — this is the go/no-go for the whole project |
 | **M3 — Production** | 12–25 | Biomes 2–5 and levels to 40 along the day → dusk → night time-of-day ladder; full roster (20 flora, 15 enemies, 5 bosses, 12 relics) built from the toughness/damage classes; the 6-slot loadout + enemy preview on every level; hub + Sap progression; Nightfall + Daily Bloom; localization plumbing; achievements + Steam integration behind the service; **Steam page live early in this phase** with wishlist campaign; demo build in parallel | Content complete and content-frozen; all levels playable start to finish; Steam page ≥ 8 weeks old |
 | **M4 — Beta & polish** | 26–31 | Balance via bots + playtests; bug triage; perf tuning and device testing; Steam Deck verification pass; accessibility audit; soak tests; demo finalized for Next Fest; trailer + screenshots captured | Zero blocker/critical bugs; 60 fps target met on min spec; 3 consecutive clean soak runs; 20+ external testers on the demo |
 | **M5 — Launch** | 32–34 | Release candidate, store assets final, price + regional pricing, launch discount, press/creator outreach, day-one hotfix rota | 1.0 live on Steam; store and build checks passed on a clean account |
@@ -435,6 +455,7 @@ Multiplayer/co-op/PvP · mobile · console ports · mod SDK · 3D · voice actin
 - **2026-12-18 — Playtest feedback round 3: Lumen stars readable, sky stars fall from the top, Lanternbud stars fade in.** Lumen drops were redrawn as chunky five-point golden stars with thick plum ink outlines, cream faces, white cores, halos and orbiting sparkles (19 px radius, 21.5 px hovered) and moved into a draw pass above every plant, enemy and the Dusk/Deep Night wash. **Sky stars** fall from the top of the playfield (`BattleLayout.DROP_FALL_TICKS` = 32 ticks, ease-in, light trail, growing shadow, landing burst). **Lanternbud stars** fade/pop in beside the plant at their nook (`BattleLayout.DROP_APPEAR_TICKS` = 18 ticks, grow-in + sparkle ring) — they don't fall from the sky (`SimLumenDrop.source` records `"sky"` / `"lanternbud"`, spawn metadata, not hashed). Every star rests in the open ground nook at the lower-right of its plot (`BattleLayout.DROP_REST_OFFSET`) instead of on the cell centre — so a Lanternbud's own star sits beside it on the lawn rather than blending into its golden bulb, and sky stars never rest on top of a plant. Click/hover detection and the `+25 Lumen` float follow the star's drawn position (`BattleLayout.drop_pos`). New `motes` capture mode; `test_battle_layout` pins the nook, the sky fall and the fade-in (165 tests / 16,543 assertions). Sim rules and all hashes unchanged.
 - **2026-12-18 — Public Windows build published on GitHub Releases (v0.3.0-m2).** `export_presets.cfg` ("Windows Desktop": x86_64, one `Gloamgarden.exe` with the PCK embedded, `tests/*` and `tools/*` excluded) and `tools/package_release.ps1` (headless import → `--export-release` → zip with `tools/release/HOW TO PLAY.txt`, `CREDITS.txt` and `Godot-License.txt`, the engine's full `COPYRIGHT.txt`). Output: `Gloamgarden.exe` 105.3 MB with the Gloamgarden icon and version 0.3.0.0 stamped; `dist/Gloamgarden-v0.3.0-m2-windows-x64.zip` 36.6 MB attached to GitHub Release `v0.3.0-m2`. Verified: the zip extracts to an empty folder, the exe boots headlessly and renders the main menu (Movie Maker, Intel UHD 770); the only exit message is the known ObjectDB-leak notice. The exe is unsigned (SmartScreen "More info → Run anyway"); a clean-machine "never had Godot" run is still pending. No game code, sim rules or baselines changed (165 tests / 16,543 assertions).
 - **2026-12-18 — Playtest round 4 direction recorded in the plan (not yet implemented).** Owner direction: (a) the campaign follows a logical time-of-day continuation — daytime levels first, then golden hour, dusk, night and so on (§2.9; the biome table now has a Time-of-day column; the slice's current labels — 1-3 Golden Hour before 1-4 Afternoon — are out of order and will be reordered); (b) before each fight the player starts with **6 empty loadout slots** and fills them from a selection of unlocked flora (§2.10); (c) the pre-battle screen shows the **possible enemies for that particular level**, generated from the level's wave data, with threat badges; (d) the roster needs wide variety of flora and Gloam with different toughness ("hardness") and damage classes — taxonomy added in §2.6 (Gloam toughness Light → Boss; damage classes Bite / Rending / Siege / Spitter / Disruptor / Tunneller; flora damage bands Chip / Standard / Heavy / Siege and delivery tags), target 20 flora / 15 enemies + 5 bosses; each biome introduces new class combinations. No code or data changed in this round; implementing (a)–(c) plus the first new roster entries is the first item of the next slice pass.
+- **2026-12-18 — Round-4 slice pass implemented: briefing, enemy preview, day → night ladder, Fortified Cairnback.** (a) **Pre-battle briefing** (`src/ui/briefing.tscn/.gd`): six empty slots (all start empty on every visit), a selection grid of the garden's unlocked `card_pool`, "Recommended" auto-fill (`R`), Start Battle enabled only when all six slots hold distinct pool flora, Enter to start / Esc back, a footer hint that explains refusals ("All 6 slots are full…", "Fill all 6 slots…"), hover tooltips with full stats. Each garden now carries `card_pool` and a 6-card `default_loadout()`: 1-1 pool = the daylight six; 1-2 pool = those six + Caltrop Creeper; 1-3…1-6 pool = all 8 with the core six recommended (Lanternbud, Thistle Slinger, Bramble Bulwark, Cinderbloom, Twinbell, Heartroot). `M2Catalog.loadout_rejection / resolve_loadout / level_pool / default_loadout` validate a choice; `BattleLaunch.launch(id, chosen)` carries it; `battle.gd` passes it as `level_cfg["loadout"]` into `BattleSim` (the loadout was already hashed), so the battle's card bar is exactly the chosen six on hotkeys `1`–`6`. Retry keeps the six; Next Garden returns to the briefing. (b) **Enemy preview** from wave data: `M2Catalog.enemy_kinds_for / enemy_preview(level_id)` lists every Gloam kind present in the level's waves in roster order — portrait medal, wing badge for flyers, name, threat badge chips (Boss / Air / Ground / Fortified / Armored / Burrower / Splitter) and a one-line answer cue. New `EnemyDef` taxonomy helpers: `toughness_class()`, `damage_class()`, `movement_type()`, `threat_badges()`, `default_answer_cue()`, plus an authored `answer_cue` on all 8 enemies. The right-hand "POSSIBLE GLOAM" panel shrinks to a compact row layout at 8 kinds so every garden fits. Level select cards show pools ("CHOOSE 6 FROM 6/7/8"), the wave-derived enemy kinds and a "Choose Loadout →" footer that now opens the briefing. (c) **Day → night ladder:** 1-3 is now **Afternoon** (`grove_afternoon` — the bright blue-sky grove palette) and 1-4 **Golden Hour** (`pond_golden` — the warm amber pond palette); the ladder reads Morning → High Noon → Afternoon → Golden Hour → Evening → Midnight. (d) **Cairnback** (Fortified): 360 HP, armor 7, speed 2, 12 bite damage every 40 ticks, slow stone-cairn walker with `answer_cue` "Fortified — thistles barely scratch it. Cinderbloom, Heartroot or Dawnlance ignore its armor."; new cartoon sprite `src/assets/art/enemy_cairnback.svg` (16th SVG), on the title cast row too; added to waves in 1-5 (waves 5–8) and 1-6 (waves 5–8). (e) **Baselines** with the recommended six (`slice_demo.gd`, all VICTORY): 1-1 tick 21128 kills 65 lost 0 `16630b2e6028e452` · 1-2 tick 22335 kills 84 lost 0 `edc929020c5230fa` · 1-3 tick 25628 kills 104 lost 1 `af97749ecc55b32a` · 1-4 tick 25020 kills 115 lost 0 `c6d1e1c95f9c47df` · 1-5 tick 26100 kills 127 lost 0 `ebd744f127db7957` · 1-6 tick 26640 kills 128 lost 1 `40ea7b2f6b4d9cd9`; M1 demo `7e8d6adb3b676355` and greybox `5737741cd5b69934` unchanged. **173 tests / 17,470 assertions pass** (new suite `test_briefing_loadout.gd`: slots/pools/rejection/resolution, wave-driven preview order, taxonomy rows for all 8 enemies, ladder labels & palettes, BattleLaunch hand-off, sim loadout + hash + custom-loadout victory; `test_m2_content.gd` updated for 8 enemies, Cairnback, pools and new baselines). `tools/check.ps1` now also boots the briefing, level-select and main-menu scenes headless. Visual captures inspected: briefing empty (1-1, 1-3, 1-6), partial picks (1-4), Recommended-filled (1-3), level select with new pools/previews, title cast row with Cairnback, 1-3 afternoon and 1-4 golden-hour battles with the 6-card bar, new `cairn` capture mode (Cairnback in 1-5). The published `v0.3.0-m2` zip predates this pass. **Still to do from the round-4 direction:** a Spitter/Disruptor Gloam and more flora delivery types, and a human playtest of the new briefing flow.
 
 ### 6.1 Vertical-slice gate (M2 exit criteria)
 
@@ -527,11 +548,11 @@ judged by humans with the build in hand.
 - Premium one-off pricing; no microtransactions.
 - **Pre-battle briefing** before each fight: the player fills **6 empty loadout slots** from a
   selection of unlocked flora, and the screen shows the **possible enemies for that specific
-  level** (owner direction, 2026-12-18; §2.10 — planned, not yet built).
+  level** (owner direction, 2026-12-18; §2.10 — **built** in the round-4 slice pass: `src/ui/briefing.*`).
 - **Logical level progression by time of day** — daytime levels first, then golden hour, dusk,
-  night and so on in one direction (owner direction, 2026-12-18; §2.9 — planned, not yet built).
+  night and so on in one direction (owner direction, 2026-12-18; §2.9 — **built**: the six gardens now run Morning → High Noon → Afternoon → Golden Hour → Evening → Midnight).
 - **Roster variety across toughness and damage classes** for both flora and Gloam (owner
-  direction, 2026-12-18; §2.6 — taxonomy recorded, full roster is M3 work).
+  direction, 2026-12-18; §2.6 — taxonomy live in `EnemyDef` and the briefing preview; Fortified **Cairnback** added to the slice; full roster is M3 work).
 
 ### Open — your call (sensible defaults in bold)
 
@@ -573,7 +594,13 @@ Produce the approved style frame, build biome 1 levels, full juice/VFX/audio pas
 3. ~~Illustrated art pass + VFX + audio.~~ Done in-house — 15 SVG sprites in `src/assets/art/` + `art_library.gd`, M2 effects in `battle_view.gd`, `src/audio/sfx_director.gd` + `audio.gd`.
 4. ~~Menus, level select, responsive HUD, progress save, pause/result flow.~~ Done — `src/ui/main_menu.*`, `src/ui/level_select.*`, `src/battle/battle_hud.gd`, `src/battle/card_button.gd`, `src/meta/progress_store.gd`, `src/battle/battle_launch.gd`.
 5. **Not done yet:** settings screen / display settings application; rebinding UI; full gamepad mapping and glyphs; Steam stub (`SteamService`); real-hardware fps capture of the battle scene; style-frame blind test; ~20-person external playtest; commissioned final art/audio; "zero warnings" log pass (the headless battle boot still prints one engine ObjectDB-leak notice on exit). **Exported build: done 2026-12-18** — unsigned Windows x64 zip on GitHub Releases (`v0.3.0-m2`, via `tools/package_release.ps1`); still to verify on a machine that has never had Godot installed and to sign for Steam.
-6. **Next slice pass (owner direction 2026-12-18, planned — §2.6, §2.9–2.10):** pre-battle briefing screen with the 6-slot loadout chosen from the unlocked roster and the enemy preview generated from the garden's wave data (loadout passed into and hashed by the sim; card bar becomes 6 slots on `1`–`6`; SliceBot fills its planned 6; tests and baselines re-pinned); reorder the six gardens' time of day onto the day → dusk → night ladder; begin widening the roster across toughness and damage classes (new flora/Gloam combos per the §2.6 taxonomy, starting with the Fortified class and a Spitter/Disruptor).
+6. **Round-4 slice pass (owner direction 2026-12-18 — §2.6, §2.9–2.10): mostly done 2026-12-18.**
+   - ~~Pre-battle briefing screen with 6 empty loadout slots chosen from the garden's selection, "Recommended" auto-fill, Start enabled only when all six are filled.~~ Done — `src/ui/briefing.tscn/.gd`, `M2Catalog.loadout_rejection / resolve_loadout / level_pool / default_loadout`, `BattleLaunch.launch(id, chosen)`, 6-card bar on `1`–`6`.
+   - ~~Enemy preview generated from the garden's wave data (portraits, threat badges, answer cues).~~ Done — `M2Catalog.enemy_kinds_for / enemy_preview`, `EnemyDef.toughness_class / damage_class / movement_type / threat_badges / default_answer_cue / answer_cue`.
+   - ~~Reorder the six gardens' time of day onto the day → night ladder.~~ Done — 1-3 Afternoon (`grove_afternoon`), 1-4 Golden Hour (`pond_golden`).
+   - ~~Tests and baselines re-pinned for the 6-card loadouts.~~ Done — 173 tests / 17,470 assertions; `slice_demo.gd` wins all six; `tools/check.ps1` boots the UI scenes too.
+   - ~~Begin widening the roster across toughness and damage classes: the Fortified class.~~ Done — **Cairnback** (360 HP, armor 7) in 1-5 and 1-6, sprite `enemy_cairnback.svg`.
+   - **Still open:** a **Spitter/Disruptor** Gloam and further flora delivery types per §2.6; a human playtest of the new briefing flow (is choosing six from eight fun, or does 1-1/1-2 need teaching copy?); rebuild/re-upload the public release so it includes this pass.
 
 ---
 

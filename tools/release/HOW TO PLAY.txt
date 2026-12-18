@@ -10,7 +10,8 @@
 1. Unzip this whole folder anywhere you like
    (for example  Documents\Gloamgarden).
 2. Double-click  Gloamgarden.exe .
-3. Click "Enter Hearthgarden", pick a garden and play.
+3. Click "Enter Hearthgarden", pick a garden, fill your six loadout
+   slots on the briefing screen and click "Start Battle".
 
 That is all: there is no installer and no extra download. The game is
 one self-contained executable.
@@ -36,7 +37,13 @@ flora on the soil to stop them. Survive every wave to win.
     ground at the lower-right corner of their plot, beside any plant.
   * A Lanternbud makes its own star, which fades in right next to
     the plant - no need to wait for it to drop.
-- To plant: press a card number (1-8) or click a card, then click a
+- BEFORE THE FIGHT: the briefing screen gives you 6 empty loadout
+  slots. Click flora in the selection below to fill them (click a
+  filled slot or a chosen flora to take it out again). "Recommended"
+  fills the six for you. The screen also lists every Gloam kind that
+  can appear in this garden, with the answer to bring. "Start Battle"
+  unlocks once all 6 slots are filled.
+- To plant: press a card number (1-6) or click a card, then click a
   highlighted plot. Each card costs Lumen and recharges after use.
 - Each lane has a Wardstone with one save: if a creature reaches the
   steps, the stone clears the whole lane once. A second creature
@@ -47,8 +54,11 @@ flora on the soil to stop them. Survive every wave to win.
 --------------------------------------------------------------------
   Left click ......... collect a star / plant on a plot / pick a lane
                        for an ability / press buttons
-  1 - 8 .............. select or deselect a flora card
+  1 - 6 .............. select or deselect a flora card
   Right click ........ cancel the selected card or tool
+  (Briefing screen) .. click a flora to add it, click a filled slot
+                       to remove it, R = Recommended, Enter = start,
+                       Esc = back to gardens
   X .................. shovel: click a plant to uproot it
                        (no refund; the card keeps recharging)
   Q .................. Dawnlance  (Heartwood ability, 45 s cooldown)
@@ -77,6 +87,9 @@ Gamepad: only Pause (Start) and Cancel (B) are mapped so far.
   cannot touch a Moth.
 - Armored Barkbacks shrug off small hits - use Cinderbloom,
   Heartroot or Dawnlance.
+- Cairnbacks (stone walkers in 1-5 and 1-6) are Fortified: 360 HP
+  and armor 7, so thistles and Twinbell petals barely scratch them.
+  Use Cinderbloom, Heartroot or Dawnlance, which ignore armor.
 - Burrowers tunnel under the first blocker they meet, unless there
   is Stone directly to that blocker's left - use it.
 - Bloaters split into two Gloamlings when they die, unless they are
@@ -99,12 +112,15 @@ Gamepad: only Pause (Start) and Cancel (B) are mapped so far.
 --------------------------------------------------------------------
 All six are open from the start; start with 1-1 First Light.
 
-  1-1  First Light ............ Meadow, morning.    5 cards, Dawnlance.
-  1-2  Root and Bramble ....... Terrace, high noon. 7 cards, both skills.
-  1-3  The Rootbound Stag ..... Grove, golden hour. 8 cards, boss.
-  1-4  Lilypond Crossing ...... Lilypond, afternoon. Ponds everywhere.
-  1-5  Ember Orchard .......... Orchard, evening.   Big Stag-free swarms.
-  1-6  Heartwood Midnight ..... Heartwood, midnight. All enemies + boss.
+  1-1  First Light ............ Meadow, morning.     Choose 6 from 6.
+  1-2  Root and Bramble ....... Terrace, high noon. Choose 6 from 7.
+  1-3  The Rootbound Stag ..... Grove, afternoon.   Choose 6 from 8, boss.
+  1-4  Lilypond Crossing ...... Lilypond, golden hour. Ponds everywhere.
+  1-5  Ember Orchard .......... Orchard, evening.   Swarms + Cairnbacks.
+  1-6  Heartwood Midnight ..... Heartwood, midnight. All 8 Gloam + boss.
+
+The day moves forward garden by garden: morning -> high noon ->
+afternoon -> golden hour -> evening -> midnight.
 
 Beating a garden marks it "Held" and records your best time. The
 result screen offers "Next Garden".
@@ -143,8 +159,9 @@ result screen offers "Next Garden".
  ABOUT THIS BUILD
 --------------------------------------------------------------------
 This is an early public playtest build (the M2 "Vertical slice"): six
-gardens, eight flora, seven Gloam creatures and a boss, two Heartwood
-abilities, and procedural audio. It is not the final game. Full gamepad
+gardens, eight flora, eight Gloam creatures (including a boss and the
+stone Cairnback), the 6-slot pre-battle briefing with an enemy preview,
+two Heartwood abilities, and procedural audio. It is not the final game. Full gamepad
 support, a settings/rebinding screen, more gardens and final art and
 music are still to come before the Steam release.
 

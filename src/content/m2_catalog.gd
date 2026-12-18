@@ -1,8 +1,16 @@
 class_name M2Catalog
 extends RefCounted
-## M2 "Vertical Slice" content: 8 flora, 7 Gloam enemies (including the
-## Rootbound Stag mini-boss), 2 Heartwood abilities, and the three Hearthgarden
-## levels. Every function returns fresh objects so tests can mutate safely.
+## M2 "Vertical Slice" content: 8 flora, 8 Gloam enemies (including the
+## Rootbound Stag mini-boss and the Fortified Cairnback), 2 Heartwood
+## abilities, and six Hearthgarden gardens (1-1 ... 1-6). Every function
+## returns fresh objects so tests can mutate safely.
+##
+## Each level config carries:
+##   "card_pool" - the flora offered on the pre-battle briefing (the selection
+##                 the player fills LOADOUT_SLOTS = 6 slots from), and
+##   "loadout"   - the garden's recommended six (briefing "Recommended",
+##                 SliceBot / tests that start a level without a briefing).
+## BattleSim reads "loadout"; "card_pool" is ignored by the simulation.
 ##
 ## M1Catalog stays untouched for the legacy greybox level and its tests.
 
@@ -21,6 +29,7 @@ const BARKBACK: StringName = &"barkback"
 const GLOAM_MOTH: StringName = &"gloam_moth"
 const BURROWER: StringName = &"burrower"
 const BLOATER: StringName = &"bloater"
+const CAIRNBACK: StringName = &"cairnback"
 const ROOTBOUND_STAG: StringName = &"rootbound_stag"
 
 const DAWNLANCE: StringName = &"dawnlance"
@@ -34,6 +43,9 @@ const TWIN_SHOOTER: StringName = &"twin_shooter"
 const PULSER: StringName = &"pulser"
 const HAZARD: StringName = &"hazard"
 const BEAM: StringName = &"beam"
+
+## Card slots the player fills on the pre-battle briefing (PLAN.md §2.10).
+const LOADOUT_SLOTS: int = 6
 
 const LEVEL_1_1: StringName = &"hearthgarden_1_1"
 const LEVEL_1_2: StringName = &"hearthgarden_1_2"
@@ -58,6 +70,20 @@ static func full_loadout() -> Array[StringName]:
 		LANTERNBUD, THISTLE_SLINGER, BRAMBLE_BULWARK, CINDERBLOOM,
 		FROSTFERN, TWINBELL, CALTROP_CREEPER, HEARTROOT,
 	]
+
+
+## Recommended six for the daylight gardens (1-1, 1-2): economy, lane shooter,
+## wall, splash, chill control and the twin anti-air shooter. When the pool
+## grows past six, Caltrop Creeper is the first card left as a choice.
+static func daylight_loadout() -> Array[StringName]:
+	return [LANTERNBUD, THISTLE_SLINGER, BRAMBLE_BULWARK, CINDERBLOOM, FROSTFERN, TWINBELL]
+
+
+## Recommended six for the full-roster gardens (1-3 ... 1-6): the daylight set
+## swaps Frostfern for Heartroot, the armor-ignoring beam that staggers bosses.
+## Frostfern and Caltrop Creeper are the two optional picks in those pools.
+static func core_loadout() -> Array[StringName]:
+	return [LANTERNBUD, THISTLE_SLINGER, BRAMBLE_BULWARK, CINDERBLOOM, TWINBELL, HEARTROOT]
 
 
 static func flora_defs() -> Dictionary:
@@ -140,6 +166,12 @@ static func flora_defs() -> Dictionary:
 static func enemy_defs() -> Dictionary:
 	var defs: Dictionary = M1Catalog.enemy_defs()
 
+	# One-line answer cues for the briefing's enemy preview (PLAN.md §2.10).
+	# The three M1 enemies keep their stats; the cue travels with the def.
+	(defs[GLOAMLING] as EnemyDef).answer_cue = "Slow and steady \u2014 a Thistle Slinger behind a Bramble wall holds it."
+	(defs[SKITTER] as EnemyDef).answer_cue = "Fast and fragile \u2014 Thistles or Caltrop Creepers catch it."
+	(defs[BARKBACK] as EnemyDef).answer_cue = "Armored \u2014 Cinderbloom, Heartroot or Dawnlance ignore its armor."
+
 	var moth := EnemyDef.new()
 	moth.id = GLOAM_MOTH
 	moth.display_name = "Gloam Moth"
@@ -150,6 +182,7 @@ static func enemy_defs() -> Dictionary:
 	moth.armor = 0
 	moth.behavior = &"flyer"
 	moth.flying = true
+	moth.answer_cue = "Air \u2014 wing-marked flora (Twinbell, Heartroot) or Dawnlance hit flyers."
 	moth.placeholder_color = Color(0.34, 0.28, 0.46, 1.0)
 	defs[GLOAM_MOTH] = moth
 
@@ -162,6 +195,7 @@ static func enemy_defs() -> Dictionary:
 	burrower.attack_interval_ticks = 30
 	burrower.armor = 0
 	burrower.behavior = &"burrower"
+	burrower.answer_cue = "Burrows under your first wall \u2014 Stone stops the tunnel."
 	burrower.placeholder_color = Color(0.20, 0.16, 0.14, 1.0)
 	defs[BURROWER] = burrower
 
@@ -178,8 +212,25 @@ static func enemy_defs() -> Dictionary:
 	bloater.split_count = 2
 	bloater.split_delay_ticks = 30
 	bloater.quick_kill_ticks = 60
+	bloater.answer_cue = "Splits into two Gloamlings \u2014 chill it or finish it fast."
 	bloater.placeholder_color = Color(0.30, 0.20, 0.36, 1.0)
 	defs[BLOATER] = bloater
+
+	# Fortified class (PLAN.md §2.6): a slow stone-plated walker introduced in
+	# the evening gardens. Thistles and Twinbells barely dent it; lobbed
+	# Cinderbloom pods, the Heartroot beam and Dawnlance ignore its armor.
+	var cairnback := EnemyDef.new()
+	cairnback.id = CAIRNBACK
+	cairnback.display_name = "Cairnback"
+	cairnback.max_hp = 360
+	cairnback.speed = 2
+	cairnback.damage = 12
+	cairnback.attack_interval_ticks = 40
+	cairnback.armor = 7
+	cairnback.behavior = &"walker"
+	cairnback.answer_cue = "Fortified \u2014 thistles barely scratch it. Cinderbloom, Heartroot or Dawnlance ignore its armor."
+	cairnback.placeholder_color = Color(0.36, 0.34, 0.44, 1.0)
+	defs[CAIRNBACK] = cairnback
 
 	var stag := EnemyDef.new()
 	stag.id = ROOTBOUND_STAG
@@ -202,6 +253,7 @@ static func enemy_defs() -> Dictionary:
 	stag.summon_interval_ticks = 480
 	stag.summon_kind = SKITTER
 	stag.summon_count = 2
+	stag.answer_cue = "Let its charge hit a wall, then strike the golden weak point."
 	stag.placeholder_color = Color(0.16, 0.22, 0.18, 1.0)
 	defs[ROOTBOUND_STAG] = stag
 
@@ -288,6 +340,114 @@ static func levels() -> Dictionary:
 	return result
 
 
+## Flora offered in a garden's briefing selection (the pool the 6 slots are
+## filled from). Empty for unknown levels.
+static func level_pool(level_id: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for raw_kind in (level(level_id).get("card_pool", []) as Array):
+		out.append(StringName(str(raw_kind)))
+	return out
+
+
+## The garden's recommended six (briefing "Recommended" auto-fill, and the
+## loadout tools/tests use when they start a level without a briefing).
+static func default_loadout(level_id: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for raw_kind in (level(level_id).get("loadout", []) as Array):
+		out.append(StringName(str(raw_kind)))
+	return out
+
+
+## Checks a player-chosen loadout for a garden. Returns &"" when valid: exactly
+## LOADOUT_SLOTS distinct flora, every one of them in the garden's card pool.
+## Otherwise &"unknown_level", &"not_a_list", &"not_in_pool", &"duplicate" or
+## &"wrong_size".
+static func loadout_rejection(level_id: StringName, chosen: Variant) -> StringName:
+	var cfg: Dictionary = level(level_id)
+	if cfg.is_empty():
+		return &"unknown_level"
+	if not (chosen is Array):
+		return &"not_a_list"
+	var pool: Array = cfg.get("card_pool", []) as Array
+	var seen: Dictionary = {}
+	for raw_kind in (chosen as Array):
+		var kind: StringName = StringName(str(raw_kind))
+		if not pool.has(kind):
+			return &"not_in_pool"
+		if seen.has(kind):
+			return &"duplicate"
+		seen[kind] = true
+	if seen.size() != LOADOUT_SLOTS:
+		return &"wrong_size"
+	return &""
+
+
+## The loadout a battle actually starts with: `chosen` when valid, otherwise
+## the garden's recommended six.
+static func resolve_loadout(level_id: StringName, chosen: Variant = []) -> Array[StringName]:
+	if loadout_rejection(level_id, chosen) == &"":
+		var picked: Array[StringName] = []
+		for raw_kind in (chosen as Array):
+			var kind: StringName = StringName(str(raw_kind))
+			if not picked.has(kind):
+				picked.append(kind)
+		return picked
+	return default_loadout(level_id)
+
+
+## Gloam kinds that can appear in a garden, built from the level's wave data
+## (never a hand-maintained per-level list) — the briefing's "possible
+## enemies". Rows come back in the catalog's roster order (the order
+## `enemy_defs()` declares them), so the same creature keeps its place on
+## every garden's briefing.
+static func enemy_kinds_for(level_id: StringName) -> Array[StringName]:
+	var cfg: Dictionary = level(level_id)
+	var present: Array[StringName] = []
+	for wave_raw in (cfg.get("waves", []) as Array):
+		var wave: Dictionary = wave_raw
+		for spawn_raw in (wave.get("spawns", []) as Array):
+			var spawn: Dictionary = spawn_raw
+			var kind: StringName = StringName(str(spawn.get("kind", &"")))
+			if kind != &"" and not present.has(kind):
+				present.append(kind)
+	var ordered: Array[StringName] = []
+	var defs: Dictionary = cfg.get("enemy_defs", {}) as Dictionary
+	for raw_kind in defs.keys():
+		var kind: StringName = StringName(str(raw_kind))
+		if present.has(kind):
+			ordered.append(kind)
+	# Defensive: a spawn kind without a def still gets its row.
+	for kind in present:
+		if not ordered.has(kind):
+			ordered.append(kind)
+	return ordered
+
+
+## Enemy preview entries for the pre-battle briefing: one dictionary per Gloam
+## kind that can appear in the garden, in roster order (`enemy_kinds_for`).
+## Keys: kind, name, def (EnemyDef), badges (Array[String]), cue (String),
+## toughness, damage, movement, flying.
+static func enemy_preview(level_id: StringName) -> Array[Dictionary]:
+	var cfg: Dictionary = level(level_id)
+	var defs: Dictionary = cfg.get("enemy_defs", {}) as Dictionary
+	var entries: Array[Dictionary] = []
+	for kind in enemy_kinds_for(level_id):
+		var def: EnemyDef = defs.get(kind, null) as EnemyDef
+		var entry: Dictionary = {
+			"kind": kind,
+			"name": def.display_name if def != null else String(kind).capitalize(),
+			"def": def,
+			"badges": def.threat_badges() if def != null else ([] as Array[String]),
+			"cue": def.default_answer_cue() if def != null else "",
+			"toughness": def.toughness_class() if def != null else &"",
+			"damage": def.damage_class() if def != null else &"",
+			"movement": def.movement_type() if def != null else &"",
+			"flying": def.flying if def != null else false,
+		}
+		entries.append(entry)
+	return entries
+
+
 static func _abilities_for(names: Array) -> Dictionary:
 	var all: Dictionary = abilities()
 	var picked: Dictionary = {}
@@ -319,9 +479,12 @@ static func _level_1_1() -> Dictionary:
 		"biome": "Hearthgarden",
 		"theme": "meadow_morning",
 		"time_label": "Morning",
-		"blurb": "Golden hour over the old garden. Learn the soil, gather Lumen, and hold five lanes.",
+		"blurb": "Morning over the old garden. Learn the soil, gather Lumen, and hold five lanes.",
 		"starting_lumen": 150,
-		"loadout": [LANTERNBUD, THISTLE_SLINGER, BRAMBLE_BULWARK, FROSTFERN, TWINBELL],
+		# Day-time ladder 1/6: morning. The pool is exactly the six slots, so
+		# the first briefing is a simple confirm of the recommended loadout.
+		"card_pool": daylight_loadout(),
+		"loadout": daylight_loadout(),
 		"flora_defs": flora_defs(),
 		"enemy_defs": enemy_defs(),
 		"abilities": _abilities_for([DAWNLANCE]),
@@ -454,7 +617,11 @@ static func _level_1_2() -> Dictionary:
 		"time_label": "High Noon",
 		"blurb": "Burrowers dig beneath your walls and Bloaters split when slain. Thorns, frost and rain keep the lanes honest.",
 		"starting_lumen": 175,
-		"loadout": [LANTERNBUD, THISTLE_SLINGER, BRAMBLE_BULWARK, CINDERBLOOM, FROSTFERN, TWINBELL, CALTROP_CREEPER],
+		# Day-time ladder 2/6: high noon. The pool adds Caltrop Creeper as the
+		# first real choice (7 cards for 6 slots); recommended stays the
+		# daylight six.
+		"card_pool": [LANTERNBUD, THISTLE_SLINGER, BRAMBLE_BULWARK, CINDERBLOOM, FROSTFERN, TWINBELL, CALTROP_CREEPER],
+		"loadout": daylight_loadout(),
 		"flora_defs": flora_defs(),
 		"enemy_defs": enemy_defs(),
 		"abilities": _abilities_for([DAWNLANCE, RAINCALL]),
@@ -590,11 +757,14 @@ static func _level_1_3() -> Dictionary:
 		"short_name": "The Rootbound Stag",
 		"name": "Hearthgarden 1-3 \u2014 The Rootbound Stag",
 		"biome": "Hearthgarden",
-		"theme": "grove_golden",
-		"time_label": "Golden Hour",
-		"blurb": "Heartroot answers the moon. When night falls deepest, the Rootbound Stag charges the garden \u2014 stagger it, then strike the weak point.",
+		"theme": "grove_afternoon",
+		"time_label": "Afternoon",
+		"blurb": "Afternoon sun dapples the grove. Heartroot answers the moon, and when night falls deepest the Rootbound Stag charges \u2014 stagger it, then strike the weak point.",
 		"starting_lumen": 200,
-		"loadout": full_loadout(),
+		# Day-time ladder 3/6: afternoon. Full pool of 8 for 6 slots; the
+		# recommended six swap Frostfern for Heartroot.
+		"card_pool": full_loadout(),
+		"loadout": core_loadout(),
 		"flora_defs": flora_defs(),
 		"enemy_defs": enemy_defs(),
 		"abilities": _abilities_for([DAWNLANCE, RAINCALL]),
@@ -751,11 +921,13 @@ static func _level_1_4() -> Dictionary:
 		"short_name": "Lilypond Crossing",
 		"name": "Hearthgarden 1-4 \u2014 Lilypond Crossing",
 		"biome": "Hearthgarden",
-		"theme": "pond_afternoon",
-		"time_label": "Afternoon",
-		"blurb": "Lily pads and cool ponds break up the lawn. Burrowers circle the water while Gloam Moths ride the warm air.",
+		"theme": "pond_golden",
+		"time_label": "Golden Hour",
+		"blurb": "Golden hour turns the lilyponds to amber. Burrowers circle the water while Gloam Moths ride the warm air.",
 		"starting_lumen": 225,
-		"loadout": full_loadout(),
+		# Day-time ladder 4/6: golden hour.
+		"card_pool": full_loadout(),
+		"loadout": core_loadout(),
 		"flora_defs": flora_defs(),
 		"enemy_defs": enemy_defs(),
 		"abilities": _abilities_for([DAWNLANCE, RAINCALL]),
@@ -925,7 +1097,9 @@ static func _level_1_5() -> Dictionary:
 		"time_label": "Evening",
 		"blurb": "The orchard glows amber as evening settles in. Swarms come thick and fast \u2014 let thorns and frost do the quiet work.",
 		"starting_lumen": 250,
-		"loadout": full_loadout(),
+		# Day-time ladder 5/6: evening.
+		"card_pool": full_loadout(),
+		"loadout": core_loadout(),
 		"flora_defs": flora_defs(),
 		"enemy_defs": enemy_defs(),
 		"abilities": _abilities_for([DAWNLANCE, RAINCALL]),
@@ -1013,6 +1187,7 @@ static func _level_1_5() -> Dictionary:
 					{"delay": 1680, "lane": 2, "kind": SKITTER},
 					{"delay": 1800, "lane": 4, "kind": SKITTER},
 					{"delay": 1980, "lane": 2, "kind": BARKBACK},
+					{"delay": 2100, "lane": 3, "kind": CAIRNBACK},   # first Cairnback: Fortified
 				],
 			},
 			{   # 290 s — Dusk
@@ -1035,6 +1210,7 @@ static func _level_1_5() -> Dictionary:
 					{"delay": 1860, "lane": 1, "kind": SKITTER},
 					{"delay": 1920, "lane": 3, "kind": SKITTER},
 					{"delay": 2040, "lane": 4, "kind": GLOAMLING},
+					{"delay": 2160, "lane": 0, "kind": CAIRNBACK},
 				],
 			},
 			{   # 340 s — Deep Night
@@ -1060,6 +1236,7 @@ static func _level_1_5() -> Dictionary:
 					{"delay": 1620, "lane": 4, "kind": SKITTER},
 					{"delay": 1740, "lane": 2, "kind": GLOAMLING},
 					{"delay": 1800, "lane": 3, "kind": GLOAMLING},
+					{"delay": 1920, "lane": 4, "kind": CAIRNBACK},
 				],
 			},
 			{   # 390 s — final wave, always at Deep Night
@@ -1083,6 +1260,8 @@ static func _level_1_5() -> Dictionary:
 					{"delay": 1500, "lane": 0, "kind": SKITTER},
 					{"delay": 1560, "lane": 4, "kind": SKITTER},
 					{"delay": 1680, "lane": 2, "kind": GLOAMLING},
+					{"delay": 2100, "lane": 0, "kind": CAIRNBACK},
+					{"delay": 2160, "lane": 4, "kind": CAIRNBACK},
 				],
 			},
 		],
@@ -1102,7 +1281,9 @@ static func _level_1_6() -> Dictionary:
 		"time_label": "Midnight",
 		"blurb": "Every Gloam kind marches on the midnight garden \u2014 and the Rootbound Stag returns for the last dance.",
 		"starting_lumen": 275,
-		"loadout": full_loadout(),
+		# Day-time ladder 6/6: midnight.
+		"card_pool": full_loadout(),
+		"loadout": core_loadout(),
 		"flora_defs": flora_defs(),
 		"enemy_defs": enemy_defs(),
 		"abilities": _abilities_for([DAWNLANCE, RAINCALL]),
@@ -1188,6 +1369,7 @@ static func _level_1_6() -> Dictionary:
 					{"delay": 1620, "lane": 3, "kind": GLOAM_MOTH},
 					{"delay": 1800, "lane": 2, "kind": SKITTER},
 					{"delay": 1920, "lane": 3, "kind": SKITTER},
+					{"delay": 2100, "lane": 3, "kind": CAIRNBACK},   # first Cairnback: Fortified
 				],
 			},
 			{   # 290 s — Dusk
@@ -1211,6 +1393,7 @@ static func _level_1_6() -> Dictionary:
 					{"delay": 1920, "lane": 1, "kind": SKITTER},
 					{"delay": 1980, "lane": 3, "kind": SKITTER},
 					{"delay": 2100, "lane": 2, "kind": GLOAMLING},
+					{"delay": 2220, "lane": 4, "kind": CAIRNBACK},
 				],
 			},
 			{   # 340 s — Deep Night
@@ -1234,6 +1417,7 @@ static func _level_1_6() -> Dictionary:
 					{"delay": 1500, "lane": 2, "kind": SKITTER},
 					{"delay": 1620, "lane": 4, "kind": SKITTER},
 					{"delay": 1740, "lane": 2, "kind": GLOAMLING},
+					{"delay": 1860, "lane": 0, "kind": CAIRNBACK},
 				],
 			},
 			{   # 400 s — The Rootbound Stag leads the final wave at Deep Night
@@ -1250,9 +1434,11 @@ static func _level_1_6() -> Dictionary:
 					{"delay": 1440, "lane": 2, "kind": GLOAMLING},
 					{"delay": 1500, "lane": 0, "kind": BURROWER},
 					{"delay": 1620, "lane": 4, "kind": BURROWER},
+					{"delay": 1500, "lane": 3, "kind": CAIRNBACK},
 					{"delay": 1800, "lane": 1, "kind": GLOAMLING},
 					{"delay": 1900, "lane": 3, "kind": GLOAMLING},
 					{"delay": 2100, "lane": 0, "kind": SKITTER},
+					{"delay": 2200, "lane": 4, "kind": CAIRNBACK},
 				],
 			},
 		],

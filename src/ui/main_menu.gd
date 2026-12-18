@@ -19,12 +19,12 @@ const CAST_FLORA: Array[StringName] = [
 	&"frostfern", &"twinbell", &"caltrop_creeper", &"heartroot",
 ]
 const CAST_ENEMIES: Array[StringName] = [
-	&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"rootbound_stag",
+	&"gloamling", &"skitter", &"barkback", &"gloam_moth", &"burrower", &"bloater", &"cairnback", &"rootbound_stag",
 ]
 
 
 ## Illustrated cast line: eight flora medallions, a lantern-lit gap, then the
-## seven Gloam silhouettes (the Stag largest). Bobs gently; purely decorative.
+## eight Gloam silhouettes (the Stag largest). Bobs gently; purely decorative.
 class CastRow extends Control:
 	const FLORA_RING := Color(1.0, 0.84, 0.52, 0.55)
 	const FLORA_FILL := Color(1.0, 0.84, 0.52, 0.10)
@@ -50,7 +50,7 @@ class CastRow extends Control:
 	func _draw() -> void:
 		var n_flora: int = CAST_FLORA.size()
 		var n_enemies: int = CAST_ENEMIES.size()
-		# Row geometry: flora step FLORA_STEP, then GAP, then the first six
+		# Row geometry: flora step FLORA_STEP, then GAP, then every non-boss
 		# Gloam at ENEMY_STEP, then the Stag with a little breathing room.
 		var flora_w: float = float(n_flora - 1) * FLORA_STEP + FLORA_SIZE
 		var enemies_w: float = float(n_enemies - 2) * ENEMY_STEP + ENEMY_SIZE + 14.0 + STAG_SIZE
@@ -148,7 +148,7 @@ func _build_content() -> void:
 	status.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.11, 0.85))
 	center.add_child(status)
 
-	var blurb := _make_label("Eight flora. Seven Gloam creatures. Six hand-tended gardens \u2014 morning meadows to midnight Heartwood.", 20, COLOR_MUTED)
+	var blurb := _make_label("Eight flora. Eight Gloam creatures. Six hand-tended gardens \u2014 morning meadows to midnight Heartwood.", 20, COLOR_MUTED)
 	blurb.add_theme_constant_override("outline_size", 6)
 	blurb.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.11, 0.8))
 	center.add_child(blurb)

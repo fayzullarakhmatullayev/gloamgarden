@@ -67,5 +67,24 @@ if ($battleOutput -match "SCRIPT ERROR|Parse Error|Invalid call|Nonexistent func
     exit 1
 }
 
+# Boot the UI scenes headless as well (title, garden select, pre-battle briefing).
+foreach ($scene in @("res://src/ui/briefing.tscn", "res://src/ui/level_select.tscn", "res://src/ui/main_menu.tscn")) {
+    Write-Host ""
+    Write-Host ">> UI scene headless boot: $scene" -ForegroundColor Cyan
+    $ErrorActionPreference = "Continue"
+    $sceneOutput = & $Godot --headless --path $root $scene --quit-after 40 2>&1 | ForEach-Object { $_.ToString() } | Out-String
+    $sceneExit = $LASTEXITCODE
+    $ErrorActionPreference = $previousErrorAction
+    Write-Host $sceneOutput.Trim()
+    if ($sceneExit -ne 0) {
+        Write-Host "FAILED: UI scene headless boot $scene (exit code $sceneExit)" -ForegroundColor Red
+        exit $sceneExit
+    }
+    if ($sceneOutput -match "SCRIPT ERROR|Parse Error|Invalid call|Nonexistent function|Failed to load script") {
+        Write-Host "FAILED: UI scene headless boot $scene reported script errors." -ForegroundColor Red
+        exit 1
+    }
+}
+
 Write-Host ""
 Write-Host "All headless checks passed." -ForegroundColor Green

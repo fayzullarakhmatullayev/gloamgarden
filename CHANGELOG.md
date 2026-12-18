@@ -3,7 +3,76 @@
 All notable changes to Gloamgarden are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
-## [Unreleased] — Playtest feedback rounds 2–3 — 2026-12-18
+## [Unreleased] — Playtest feedback rounds 2–4 — 2026-12-18
+
+### Added — round-4 slice pass (2026-12-18): briefing, enemy preview, day → night ladder, Fortified Cairnback
+
+- **Pre-battle briefing** (`src/ui/briefing.tscn` / `briefing.gd`): sits between the garden select
+  and the battle. The player starts with **six empty loadout slots** and fills them from the
+  garden's unlocked selection (`card_pool`): click a selection card to drop it into the next empty
+  slot, click a filled slot (or the chosen card again) to take it out. "Recommended" (`R`)
+  auto-fills the garden's suggested six; **Start Battle** (`Enter`, or the button) unlocks only
+  when all six slots hold distinct pool flora (`M2Catalog.loadout_rejection() == &""`); Esc goes
+  back. Slot cards show slot number, cost pill, bobbing flora portrait, golden wing mark for
+  anti-air flora, name and role; selection cards show a medal portrait, name, role, cost and state
+  line ("★ In loadout · Slot N" / "+ Add to loadout" / dimmed "Slots full"); refusals explain
+  themselves in the footer hint. The battle's card bar is exactly the chosen six on hotkeys
+  `1`–`6`. Next Garden routes through the briefing; Retry keeps the chosen six.
+- **Per-garden pools and recommended loadouts** in `M2Catalog`: every level config gains
+  `card_pool` and a 6-card `loadout`; new `level_pool(id)`, `default_loadout(id)`,
+  `loadout_rejection(id, chosen)` (`unknown_level`, `not_a_list`, `not_in_pool`, `duplicate`,
+  `wrong_size`), `resolve_loadout(id, chosen)`, plus `LOADOUT_SLOTS = 6`, `daylight_loadout()` and
+  `core_loadout()`. 1-1 pool = the daylight six (Lanternbud, Thistle Slinger, Bramble Bulwark,
+  Cinderbloom, Frostfern, Twinbell); 1-2 pool = those six + Caltrop Creeper (recommended: the
+  daylight six); 1-3…1-6 pool = all eight, recommended = core six (…, Twinbell, Heartroot).
+  `BattleLaunch.launch(id, chosen = [])` validates and carries the six; `battle.gd` passes them as
+  `level_cfg["loadout"]` into `BattleSim` (the loadout was already part of the state hash — no
+  rule change, `SIM_VERSION` stays 3).
+- **Enemy preview generated from wave data**: `M2Catalog.enemy_kinds_for(level_id)` (kinds present
+  in the level's waves, in roster order) and `M2Catalog.enemy_preview(level_id)` (kind, name, def,
+  badges, cue, toughness, damage, movement, flying). The briefing's right-hand **POSSIBLE GLOAM**
+  panel lists each kind with a portrait medal (wing badge for flyers), colour-coded threat chips
+  and a one-line answer cue; rows switch to a compact 72 px layout when a garden fields eight
+  kinds.
+- **Enemy taxonomy** on `EnemyDef`: `answer_cue` (authored on all 8 enemies) and helpers
+  `toughness_class()` (Light / Standard / Tough / Fortified / Boss), `damage_class()`
+  (Bite / Siege / none), `movement_type()` (ground / air / burrow), `threat_badges()` (Boss, Air,
+  Ground, Fortified, Armored, Burrower, Splitter) and `default_answer_cue()`.
+- **Cairnback** — the first **Fortified** Gloam (`&"cairnback"`, existing `walker` behaviour, no
+  sim code): 360 HP, speed 2, 12 damage every 40 ticks, armor 7; answer cue "Fortified — thistles
+  barely scratch it. Cinderbloom, Heartroot or Dawnlance ignore its armor." Added to 1-5 and 1-6
+  waves 5–8. New cartoon sprite `src/assets/art/enemy_cairnback.svg` (16th SVG,
+  `ENEMY_HEIGHT[&"cairnback"] = 132`); title cast row now shows all 8 flora and 8 Gloam and its
+  copy reads "Eight flora. Eight Gloam creatures."
+- **Capture modes** in `tools/battle_capture.gd`: `briefing`, `briefing_partial`,
+  `briefing_filled` (drive the real briefing screen through `pick()` / `autofill()`) and `cairn`
+  (fast-forwards 1-5 to the first Cairnback on the lawn).
+
+### Changed — round-4 slice pass
+
+- **Day → night garden ladder:** 1-3 "The Rootbound Stag" is now **Afternoon** on the bright blue-sky
+  grove theme `grove_afternoon`, and 1-4 "Lilypond Crossing" is **Golden Hour** on the warm amber
+  `pond_golden` theme (the two theme bodies were renamed/swapped to match). The six gardens now
+  read Morning → High Noon → Afternoon → Golden Hour → Evening → Midnight.
+- **Level select:** cards show the pool size ("CHOOSE 6 FROM 6/7/8"), wave-derived Gloam
+  medallions and a "Choose Loadout →" footer; pressing a card opens the briefing instead of the
+  battle.
+- **SliceBot baselines re-pinned** for the recommended six (all VICTORY): 1-1 tick 21128, hash
+  `16630b2e6028e452`; 1-2 tick 22335, hash `edc929020c5230fa`; 1-3 tick 25628, hash
+  `af97749ecc55b32a`; 1-4 tick 25020, hash `c6d1e1c95f9c47df`; 1-5 tick 26100 (with Cairnbacks),
+  hash `ebd744f127db7957`; 1-6 tick 26640 (with Cairnbacks), hash `40ea7b2f6b4d9cd9`. M1 greybox
+  (`5737741cd5b69934`) and M0 demo (`7e8d6adb3b676355`) unchanged.
+- `tools/check.ps1` now also boots the briefing, level-select and main-menu scenes headless and
+  fails on script errors; docs updated (PLAN §2.5–2.6, §2.9–2.10, §6.0, §9, §10; ADR-0022;
+  RULES_SPEC §10/§12; ART_BIBLE §11; README; CREDITS; `tools/release/HOW TO PLAY.txt`).
+- **Tests:** **173 tests / 17,470 assertions** (was 165 / 16,543). New suite
+  `tests/unit/test_briefing_loadout.gd` (loadout slots/pools/rejection/resolution, wave-driven
+  enemy preview order and fields, taxonomy rows for all 8 enemies, ladder labels and palettes,
+  `BattleLaunch` hand-off, sim loadout hash sensitivity and a custom-loadout victory, briefing
+  scene/script load checks); `test_m2_content.gd` updated for 8 enemies, Cairnback, pools,
+  recommended six and the new baselines.
+- **Not changed:** `SIM_VERSION` (still 3), `M1Catalog`, the published `v0.3.0-m2` release zip
+  (it predates this pass until rebuilt).
 
 ### Added
 
@@ -19,12 +88,13 @@ All notable changes to Gloamgarden are documented here. Format follows
   Gather Lumen — then hands over to the contextual hold hints.
 - **Six Hearthgarden gardens (Act I):** new levels **1-4 Lilypond Crossing** (seed 1404, pond-heavy
   terrain, 8 waves / 97 spawns), **1-5 Ember Orchard** (seed 1505, Stag-free swarm garden, 8 waves /
-  104 spawns) and **1-6 Heartwood Midnight** (seed 1606, all seven Gloam kinds, the Rootbound Stag
-  leads the final wave, 8 waves / 97 spawns). New `M2Catalog.LEVEL_1_4/1_5/1_6`, seeds, level-select
+  104 spawns) and **1-6 Heartwood Midnight** (seed 1606, all Gloam kinds, the Rootbound Stag
+  leads the final wave, 8 waves / 97 spawns; 8 kinds / 102 spawns after the round-4 pass below). New `M2Catalog.LEVEL_1_4/1_5/1_6`, seeds, level-select
   accents and `SliceBot.PLANS` build orders; `next_level_id` chains 1-1 → … → 1-6 → `&""`.
 - **Themes & time of day:** `BattleView.THEMES` with six storybook colour themes — `meadow_morning`
   (Morning), `terrace_noon` (High Noon), `grove_golden` (Golden Hour), `pond_afternoon` (Afternoon),
-  `orchard_evening` (Evening), `heartwood_night` (Midnight). Levels carry `theme` and `time_label`
+  `orchard_evening` (Evening), `heartwood_night` (Midnight) *(the last two pairs were renamed to
+  `grove_afternoon` / `pond_golden` and moved onto 1-3 / 1-4 in the round-4 pass above)*. Levels carry `theme` and `time_label`
   keys; the battle backdrop, tile styles, clouds, sun/moon, road, mist and terrain details all
   follow the theme. Level-select cards show a time-of-day chip.
 - **New capture modes** in `tools/battle_capture.gd`: `flyer` (fast-forwards 1-2 to the first Gloam
@@ -82,22 +152,24 @@ All notable changes to Gloamgarden are documented here. Format follows
   `b8a1b9befaa48a02`). `test_m2_integration.gd` covers seeds 1404/1505/1606 and the full next-level
   chain.
 
-### Planned — owner direction 2026-12-18 (recorded in docs; not yet implemented)
+### Round-4 direction (owner, 2026-12-18) — implemented in the round-4 slice pass above
 
 - **Campaign time-of-day ladder:** levels follow a logical continuation — daytime first, then
-  golden hour, dusk, night, and so on (`PLAN.md` §2.9). The slice's current labels put Golden
-  Hour (1-3) before Afternoon (1-4); the next slice pass reorders them.
+  golden hour, dusk, night, and so on (`PLAN.md` §2.9). **Done:** the six gardens now run
+  Morning → High Noon → Afternoon → Golden Hour → Evening → Midnight.
 - **Pre-battle briefing:** the player starts each fight with **6 empty loadout slots** and fills
   them from a selection of unlocked flora; the battle card bar becomes those 6 cards (`1`–`6`)
-  (`PLAN.md` §2.10).
+  (`PLAN.md` §2.10). **Done:** `src/ui/briefing.*`.
 - **Enemy preview:** the pre-battle screen shows the Gloam kinds that can appear in that
   particular garden, generated from the level's wave data, with threat badges and answer cues
-  (`PLAN.md` §2.10).
+  (`PLAN.md` §2.10). **Done:** `M2Catalog.enemy_preview()` + the Possible Gloam panel.
 - **Toughness and damage variety:** Gloam toughness classes (Light → Standard → Tough →
   Fortified → Boss) × damage classes (Bite / Rending / Siege / Spitter / Disruptor / Tunneller);
   flora damage bands (Chip / Standard / Heavy / Siege) and delivery tags; roster targets 20
   flora, 15 enemies + 5 bosses, each biome adding new class combinations (`PLAN.md` §2.6).
-- ADR-0021 in `docs/DECISIONS.md`; no code, data or hash changes in this round.
+  **Started:** taxonomy live on `EnemyDef`, Fortified **Cairnback** added; a Spitter/Disruptor
+  Gloam and further flora delivery types are still to come.
+- ADR-0021 (direction) and ADR-0022 (implementation) in `docs/DECISIONS.md`.
 
 ## [0.3.0-m2] — M2 "Vertical slice" — 2026-12-18
 

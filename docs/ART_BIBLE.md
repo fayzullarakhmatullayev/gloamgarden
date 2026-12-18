@@ -224,10 +224,12 @@ target. All of it is in-house and project-owned (`CREDITS.md`).
 
 ### 11.1 Character sprites (`src/assets/art/`)
 
-- **Files:** `flora_<kind>.svg` ×8 and `enemy_<kind>.svg` ×7, one per catalogue kind, hand-authored
-  vector illustrations. **256×256 viewBox**, fully transparent background, soft grounded shadow
-  baked as a low-opacity ellipse, thick warm-ink outlines, lantern-gold / lumen-teal rim highlights
-  on flora and `gloam_ember` eyes/spores on Gloam.
+- **Files:** `flora_<kind>.svg` ×8 and `enemy_<kind>.svg` ×8, one per catalogue kind, hand-authored
+  vector illustrations (the 16th, `enemy_cairnback.svg`, joined in the round-4 slice pass: a chunky
+  stacked-stone cairn walker — slate and plum boulders, a mossy capstone with a little sprout, a
+  glowing amber rune, stubby stone feet, glaring amber eyes and a cracked brow). **256×256 viewBox**,
+  fully transparent background, soft grounded shadow baked as a low-opacity ellipse, thick warm-ink
+  outlines, lantern-gold / lumen-teal rim highlights on flora and `gloam_ember` eyes/spores on Gloam.
 - **Cartoon pass (2026-12-18, after playtest feedback):** all 15 sprites were redrawn as bright,
   chunky storybook-cartoon characters — thick plum outlines (`#2E1A3E`, 6–9 px at 256), big glossy
   eyes with white highlight dots, rosy cheek ellipses, expressive brows and mouths, saturated
@@ -254,15 +256,16 @@ target. All of it is in-house and project-owned (`CREDITS.md`).
 | Cinderbloom | 120 | Gloam Moth | 112 |
 | Frostfern | 120 | Burrower | 108 |
 | Twinbell | 120 | Bloater | 106 |
-| Caltrop Creeper | 112 | The Rootbound Stag | 172 |
-| Heartroot | 130 | | |
+| Caltrop Creeper | 112 | Cairnback | 132 |
+| Heartroot | 130 | The Rootbound Stag | 172 |
 
 - **Fallback:** unknown kinds or un-imported textures return `null` from `ArtLibrary` and the view
   draws the old procedural silhouette (`PlaceholderArt`) at the same height. The game must never
   fail to render because an image is missing.
-- **Same textures everywhere:** card icons, HUD ability buttons, the main-menu cast row (flora
-  medallions with gold rings, enemy medallions with rose rings, Stag drawn larger) and level-select
-  portraits all use `ArtLibrary` so the cast stays consistent.
+- **Same textures everywhere:** card icons, HUD ability buttons, the main-menu cast row (eight
+  flora medallions with gold rings, eight Gloam medallions with rose rings, Stag drawn larger), the
+  briefing's slot/selection cards and enemy preview rows, and level-select portraits all use
+  `ArtLibrary` so the cast stays consistent.
 - **What stays procedural on purpose:** reach/target indicators, projectiles, beams, pulser rings,
   caltrop thorns, burrow/split tells, Stag telegraph lane band and chevrons, weak-point glow,
   damage numbers, banners, screen tinting. Gameplay information is never baked into a sprite.
@@ -274,9 +277,13 @@ target. All of it is in-house and project-owned (`CREDITS.md`).
   pond = bright turquoise water with lily pads, ripples and glints (not plantable; slows ground);
   shade = lilac turf with white drifting wisps; high ground = raised yellow-green hill with a warm
   ridge highlight (range/speed boost). Each has a distinct silhouette/texture, not just a tint.
-- **Themes & time of day:** six themes, one per garden — `meadow_morning` (Morning), `terrace_noon`
-  (High Noon), `grove_golden` (Golden Hour), `pond_afternoon` (Afternoon), `orchard_evening`
-  (Evening), `heartwood_night` (Midnight). Each defines sky gradient, sun/moon disc tint and x
+- **Themes & time of day:** six themes, one per garden, stepping along the day → night ladder —
+  `meadow_morning` (Morning, 1-1), `terrace_noon` (High Noon, 1-2), `grove_afternoon` (Afternoon,
+  1-3 — bright blue sky, mint horizon, cool sun), `pond_golden` (Golden Hour, 1-4 — warm amber
+  sky, peach horizon, low sun), `orchard_evening` (Evening, 1-5), `heartwood_night` (Midnight,
+  1-6). (The round-4 slice pass renamed the old `grove_golden` / `pond_afternoon` pair to
+  `grove_afternoon` / `pond_golden` so the cool afternoon palette sits on 1-3 and the warm golden
+  palette on 1-4.) Each defines sky gradient, sun/moon disc tint and x
   position, grass/stone/pond/shade/high-ground colours, road, mist and drift. The backdrop is a
   bright storybook gradient with a soft sun/moon glow, drifting clouds, lamp-lit sandstone terrace,
   themed road and pollen motes. A level opts in with its `theme` key; unknown keys fall back to
@@ -328,7 +335,20 @@ target. All of it is in-house and project-owned (`CREDITS.md`).
   **not yet chosen** — open before the Steam page.
 - **Responsive bottom bar:** card width scales with card count (5–6 cards 204 px, 7 cards 189 px,
   8 cards 165 px, minimum 120 px) so cost and names never clip; the hint panel never drops below
-  360 px and auto-fits its text.
+  360 px and auto-fits its text. Since the round-4 slice pass the bar is the battle's 6-card
+  loadout (`1`–`6`) chosen on the briefing.
+- **Pre-battle briefing (`src/ui/briefing.*`, round-4 slice pass):** same slate-teal ink cards over
+  the animated sky-and-hills menu backdrop, with the garden's accent as the loadout highlight and
+  a warm rose/amber "POSSIBLE GLOAM" panel. Six `SlotCard`s: empty = dashed-feeling soft panel
+  with a pulsing "+" ring and "Empty slot / Pick below"; filled = accent border, slot-number
+  badge, gold cost pill, bobbing flora portrait, gold wing badge if anti-air, name and role tag
+  (click removes). `RosterCard`s add a medal portrait, wing badge, name/role/cost and a state
+  line ("★ In loadout · Slot N" in gold, "+ Add to loadout" in teal, "Slots full" dimmed at 55%
+  when all six are taken). `EnemyRow`s (84 px, or 72 px compact when a garden fields eight kinds)
+  show a 62 px portrait medal with wing badge for flyers, the name, colour-coded threat chips
+  (Boss gold, Air teal, Fortified periwinkle, Armored amber, Burrower peach, Splitter lilac,
+  Ground slate) and the one-line answer cue. Footer hint explains clicks/R/Enter/Esc and refusals
+  ("All 6 slots are full…"); "Start Battle →" is gold when ready and dim slate when not.
 
 ### 11.4 Audio (current)
 

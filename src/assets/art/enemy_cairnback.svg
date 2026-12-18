@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFC66A" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FFC66A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="base" cx="36%" cy="24%" r="86%">
+      <stop offset="0%" stop-color="#C9D2F2"/>
+      <stop offset="36%" stop-color="#8C96C8"/>
+      <stop offset="72%" stop-color="#5C6698"/>
+      <stop offset="100%" stop-color="#3C4474"/>
+    </radialGradient>
+    <radialGradient id="slab" cx="38%" cy="22%" r="86%">
+      <stop offset="0%" stop-color="#E6ECFF"/>
+      <stop offset="34%" stop-color="#A6B0DC"/>
+      <stop offset="72%" stop-color="#727CB0"/>
+      <stop offset="100%" stop-color="#4A5286"/>
+    </radialGradient>
+    <radialGradient id="cap" cx="36%" cy="24%" r="86%">
+      <stop offset="0%" stop-color="#D8E4C8"/>
+      <stop offset="38%" stop-color="#9CB0A0"/>
+      <stop offset="76%" stop-color="#6C7E84"/>
+      <stop offset="100%" stop-color="#49586A"/>
+    </radialGradient>
+    <radialGradient id="recess" cx="50%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#4A3A6E"/>
+      <stop offset="100%" stop-color="#1E1634"/>
+    </radialGradient>
+    <radialGradient id="eye" cx="40%" cy="34%" r="72%">
+      <stop offset="0%" stop-color="#FFFCE0"/>
+      <stop offset="46%" stop-color="#FFD24A"/>
+      <stop offset="100%" stop-color="#E88A1E"/>
+    </radialGradient>
+    <linearGradient id="moss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A8E87C"/>
+      <stop offset="100%" stop-color="#4FA85E"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="122" fill="url(#aura)"/>
+  <!-- stubby stone feet -->
+  <path d="M74 206 C66 222 72 228 88 228 L108 228 L108 200 Z" fill="#4A5286" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M182 206 C190 222 184 228 168 228 L148 228 L148 200 Z" fill="#4A5286" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <!-- lower boulder -->
+  <path d="M128 132 C196 132 222 156 216 184 C208 206 176 216 128 216 C80 216 48 206 40 184 C34 156 60 132 128 132 Z" fill="url(#base)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="84" cy="192" rx="24" ry="12" fill="#FFFFFF" opacity="0.22" transform="rotate(-18 84 192)"/>
+  <!-- stacked shoulder slab -->
+  <path d="M128 62 C186 62 210 90 206 116 C200 142 170 152 128 152 C86 152 56 142 50 116 C46 90 70 62 128 62 Z" fill="url(#slab)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="90" cy="88" rx="30" ry="14" fill="#FFFFFF" opacity="0.38" transform="rotate(-22 90 88)"/>
+  <!-- slab cracks + rivets -->
+  <path d="M176 76 C168 92 172 108 162 124" fill="none" stroke="#3A3558" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+  <path d="M72 104 C82 104 88 110 86 120" fill="none" stroke="#3A3558" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+  <circle cx="66" cy="122" r="5" fill="#D6DCF2" stroke="#2E1A3E" stroke-width="3.5"/>
+  <circle cx="190" cy="122" r="5" fill="#D6DCF2" stroke="#2E1A3E" stroke-width="3.5"/>
+  <circle cx="190" cy="98" r="4" fill="#D6DCF2" stroke="#2E1A3E" stroke-width="3.5"/>
+  <!-- face carved under the slab rim -->
+  <path d="M72 148 C72 132 98 126 128 126 C158 126 184 132 184 148 C184 180 162 196 128 196 C94 196 72 180 72 148 Z" fill="url(#recess)" stroke="#2E1A3E" stroke-width="8" stroke-linejoin="round"/>
+  <!-- heavy brow ridge -->
+  <path d="M78 140 C96 128 118 132 128 140 C138 132 160 128 178 140" fill="none" stroke="#2E1A3E" stroke-width="9" stroke-linecap="round"/>
+  <!-- glossy glowing eyes -->
+  <ellipse cx="103" cy="158" rx="18" ry="16" fill="url(#eye)" stroke="#2E1A3E" stroke-width="6"/>
+  <ellipse cx="153" cy="158" rx="18" ry="16" fill="url(#eye)" stroke="#2E1A3E" stroke-width="6"/>
+  <circle cx="107" cy="161" r="7.5" fill="#A8501A"/>
+  <circle cx="149" cy="161" r="7.5" fill="#A8501A"/>
+  <circle cx="107" cy="161" r="4" fill="#2E1408"/>
+  <circle cx="149" cy="161" r="4" fill="#2E1408"/>
+  <circle cx="101" cy="153" r="4.4" fill="#FFFFFF"/>
+  <circle cx="147" cy="153" r="4.4" fill="#FFFFFF"/>
+  <circle cx="110" cy="166" r="2" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="156" cy="166" r="2" fill="#FFFFFF" opacity="0.8"/>
+  <!-- grinding stone jaw -->
+  <path d="M106 182 C116 176 140 176 150 182 C142 188 114 188 106 182 Z" fill="#D6DCF2" stroke="#2E1A3E" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M116 179 L116 187 M128 177 L128 188 M140 179 L140 187" fill="none" stroke="#2E1A3E" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="88" cy="176" rx="8" ry="5" fill="#FF9AB0" opacity="0.35"/>
+  <ellipse cx="168" cy="176" rx="8" ry="5" fill="#FF9AB0" opacity="0.35"/>
+  <!-- capstone hat -->
+  <path d="M128 18 C162 18 184 38 180 60 C176 80 154 90 128 90 C102 90 80 80 76 60 C72 38 94 18 128 18 Z" fill="url(#cap)" stroke="#2E1A3E" stroke-width="9" stroke-linejoin="round"/>
+  <ellipse cx="102" cy="40" rx="22" ry="10" fill="#FFFFFF" opacity="0.4" transform="rotate(-20 102 40)"/>
+  <path d="M160 36 C154 50 158 66 148 78" fill="none" stroke="#2E3A48" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+  <!-- glowing rune on the capstone -->
+  <path d="M128 38 L140 54 L128 70 L116 54 Z" fill="#FFD86A" stroke="#2E1A3E" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M128 46 L134 54 L128 62 L122 54 Z" fill="#FFF8D8"/>
+  <!-- moss cushions + sprout -->
+  <path d="M76 62 C82 50 100 48 112 58 C104 68 88 72 76 62 Z" fill="url(#moss)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M48 176 C50 164 66 160 78 168 C72 180 58 184 48 176 Z" fill="url(#moss)" stroke="#2E1A3E" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="64" cy="170" r="3" fill="#FFF4B0"/>
+  <circle cx="92" cy="58" r="3" fill="#FFD0E0"/>
+  <path d="M124 22 C122 12 128 6 134 4" fill="none" stroke="#2E1A3E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M132 8 C142 2 152 6 154 14 C144 18 136 16 132 8 Z" fill="url(#moss)" stroke="#2E1A3E" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M124 12 C114 8 106 12 104 20 C114 22 120 20 124 12 Z" fill="url(#moss)" stroke="#2E1A3E" stroke-width="5" stroke-linejoin="round"/>
+</svg>
